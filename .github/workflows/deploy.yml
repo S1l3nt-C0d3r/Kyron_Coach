@@ -1,0 +1,48 @@
+name: Kyron Coach Production Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    uses: ./.github/workflows/ci.yml
+
+  deploy-backend:
+    name: Deploy backend to Render
+    runs-on: ubuntu-latest
+    needs: validate
+    environment: production
+    steps:
+      - name: Trigger Render deployment
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          test -n "$RENDER_DEPLOY_HOOK" || (echo "Missing RENDER_DEPLOY_HOOK" && exit 1)
+          curl --fail --silent --show-error --request POST "$RENDER_DEPLOY_HOOK"
+      - name: Wait for backend health
+        env:
+          KYRON_API_HEALTH_URL: ${{ vars.KYRON_API_HEALTH_URL }}
+        run: |
+          test -n "$KYRON_API_HEALTH_URL" || (echo "Set repository variable KYRON_API_HEALTH_URL to the backend /api/health URL" && exit 1)
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error "$KYRON_API_HEALTH_URL"; then exit 0; fi
+            sleep 10
+          done
+          echo "Kyron backend did not become healthy within six minutes."
+          exit 1
+
+  deploy-frontend:
+    name: Deploy frontend to Vercel
+    runs-on: ubuntu-latest
+    needs: deploy-backend
+    environment: production
+    steps:
+      - name: Trigger Vercel deployment
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: |
+          test -n "$VERCEL_DEPLOY_HOOK" || (echo "Missing VERCEL_DEPLOY_HOOK" && exit 1)
+          curl --fail --silent --show-error --request POST "$VERCEL_DEPLOY_HOOK"

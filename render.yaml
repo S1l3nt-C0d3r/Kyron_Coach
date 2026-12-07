@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: kyron-coach-api
+    runtime: node
+    plan: 0.5c-512mb
+    region: singapore
+    rootDir: backend
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    disk:
+      name: kyron-coach-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: ENABLE_SCHEDULED_INGESTION
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COACH_SIGNUP_SECRET
+        generateValue: true
+      - key: INGESTION_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        sync: false
+      - key: AKILES_INTEGRATION_KEY
+        sync: false
+      - key: KYRON_COACH_ID
+        sync: false
+      - key: KYRON_COACH_NAME
+        sync: false
