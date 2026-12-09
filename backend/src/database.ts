@@ -1,4 +1,3 @@
-import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
@@ -17,11 +16,7 @@ export type Athlete = {
 	updatedAt?: string;
 };
 
-const configuredDataDirectory = process.env.DATA_DIR;
-if (process.env.NODE_ENV === "production" && (!configuredDataDirectory || !path.isAbsolute(configuredDataDirectory))) {
-  throw new Error("DATA_DIR must be set to an absolute path on a persistent production disk.");
-}
-const dataDirectory = path.resolve(configuredDataDirectory || path.join(process.cwd(), "data"));
+const dataDirectory = path.join(process.cwd(), "data");
 
 fs.mkdirSync(dataDirectory, { recursive: true });
 
@@ -32,16 +27,8 @@ export const db = new Database(databasePath);
 // Improves read/write performance while preserving database consistency.
 db.pragma("journal_mode = WAL");
 db.pragma("foreign_keys = ON");
-db.pragma("busy_timeout = 5000");
-db.pragma("synchronous = FULL");
 
 db.exec(`
-  CREATE TABLE IF NOT EXISTS coaches (
-    id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, password_hash TEXT NOT NULL,
-    status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','suspended')),
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-
   CREATE TABLE IF NOT EXISTS athletes (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -165,25 +152,6 @@ db.exec(`
   );
 `);
 
-// Workspace ownership. Existing records are retained under the legacy owner until claimed
-// by the first coach account; newly created records always receive the authenticated coach ID.
-function ensureOwnershipColumn(tableName: string): void {
-  const columns = db.prepare(`PRAGMA table_info(${tableName})`).all() as Array<{name:string}>;
-  if (!columns.some((column) => column.name === "owner_id")) {
-    db.exec(`ALTER TABLE ${tableName} ADD COLUMN owner_id TEXT NOT NULL DEFAULT 'legacy'`);
-  }
-}
-for (const table of ["athletes", "coach_notes", "training_sessions", "training_camps", "workout_logs"]) {
-  ensureOwnershipColumn(table);
-}
-db.exec(`
-  CREATE INDEX IF NOT EXISTS idx_athletes_owner ON athletes(owner_id, name);
-  CREATE INDEX IF NOT EXISTS idx_notes_owner_athlete ON coach_notes(owner_id, athleteId, createdAt DESC);
-  CREATE INDEX IF NOT EXISTS idx_sessions_owner_date ON training_sessions(owner_id, session_date, session_time);
-  CREATE INDEX IF NOT EXISTS idx_camps_owner_date ON training_camps(owner_id, start_date);
-  CREATE INDEX IF NOT EXISTS idx_logs_owner_date ON workout_logs(owner_id, log_date DESC);
-`);
-
 /**
  * Adds a column to an existing table only if it is missing.
  * This makes startup migrations safe to run repeatedly.
@@ -238,35 +206,3 @@ db.exec(`
 export function closeDatabase(): void {
 	db.close();
 }
-
-
-// Career Passport: coach-owned professional identity and auditable share grants.
-db.exec(`
-  CREATE TABLE IF NOT EXISTS coach_passport_profiles (
-    coach_id TEXT PRIMARY KEY REFERENCES coaches(id) ON DELETE CASCADE,
-    headline TEXT NOT NULL DEFAULT '',
-    discipline TEXT NOT NULL DEFAULT '',
-    experience_years INTEGER NOT NULL DEFAULT 0 CHECK(experience_years BETWEEN 0 AND 60),
-    biography TEXT NOT NULL DEFAULT '',
-    specialties_json TEXT NOT NULL DEFAULT '[]',
-    updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-  CREATE TABLE IF NOT EXISTS coach_passport_records (
-    id TEXT PRIMARY KEY, coach_id TEXT NOT NULL REFERENCES coaches(id) ON DELETE CASCADE,
-    record_type TEXT NOT NULL CHECK(record_type IN ('qualification','certification','achievement','experience','endorsement','contribution','other')),
-    title TEXT NOT NULL, issuer TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
-    issued_on TEXT, evidence_url TEXT NOT NULL DEFAULT '', verification_status TEXT NOT NULL DEFAULT 'self_reported' CHECK(verification_status IN ('self_reported','coach_verified','source_verified','institute_verified')),
-    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-  CREATE INDEX IF NOT EXISTS idx_coach_passport_records_owner ON coach_passport_records(coach_id, created_at DESC);
-  CREATE TABLE IF NOT EXISTS coach_passport_shares (
-    id TEXT PRIMARY KEY, coach_id TEXT NOT NULL REFERENCES coaches(id) ON DELETE CASCADE,
-    recipient_name TEXT NOT NULL, recipient_type TEXT NOT NULL CHECK(recipient_type IN ('arete','institute','partner','other')),
-    token_hash TEXT NOT NULL UNIQUE, scopes_json TEXT NOT NULL, expires_at TEXT NOT NULL,
-    revoked_at TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
-  );
-  CREATE TABLE IF NOT EXISTS coach_passport_share_access (
-    id TEXT PRIMARY KEY, share_id TEXT NOT NULL REFERENCES coach_passport_shares(id) ON DELETE CASCADE,
-    accessed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, requester TEXT NOT NULL DEFAULT ''
-  );
-`);
