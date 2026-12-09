@@ -2,13 +2,45 @@ import "dotenv/config";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-const configuredDataDirectory = process.env.DATA_DIR;
-if (process.env.NODE_ENV === "production" && (!configuredDataDirectory || !path.isAbsolute(configuredDataDirectory))) {
-    throw new Error("DATA_DIR must be set to an absolute path on a persistent production disk.");
+
+const configuredDataDirectory = process.env.DATA_DIR?.trim();
+const allowEphemeralStorage =
+  process.env.ALLOW_EPHEMERAL_STORAGE === "true";
+
+const isProduction = process.env.NODE_ENV === "production";
+
+if (
+  isProduction &&
+  (!configuredDataDirectory || !path.isAbsolute(configuredDataDirectory)) &&
+  !allowEphemeralStorage
+) {
+  throw new Error(
+    "DATA_DIR must be an absolute path in production. " +
+    "For ephemeral hosting, explicitly set ALLOW_EPHEMERAL_STORAGE=true."
+  );
 }
-const dataDirectory = path.resolve(configuredDataDirectory || path.join(process.cwd(), "data"));
+
+if (
+  configuredDataDirectory &&
+  !path.isAbsolute(configuredDataDirectory)
+) {
+  throw new Error("DATA_DIR must be an absolute path.");
+}
+
+const dataDirectory = path.resolve(
+  configuredDataDirectory ||
+  (allowEphemeralStorage
+    ? "/tmp/kyron-data"
+    : path.join(process.cwd(), "data"))
+);
+
 fs.mkdirSync(dataDirectory, { recursive: true });
-const databasePath = path.join(dataDirectory, "kyron-coach.sqlite");
+
+const databasePath = path.join(
+  dataDirectory,
+  "kyron-coach.sqlite"
+);
+
 export const db = new Database(databasePath);
 // Improves read/write performance while preserving database consistency.
 db.pragma("journal_mode = WAL");
