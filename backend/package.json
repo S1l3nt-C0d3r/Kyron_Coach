@@ -14,9 +14,10 @@
     "backup": "node scripts/backup-db.mjs"
   },
   "dependencies": {
-    "better-sqlite3": "^13.0.3",
+    "better-sqlite3": "^13.2.0",
     "cors": "2.8.5",
     "dotenv": "16.4.7",
+    "esbuild": "^0.28.2",
     "express": "5.1.0"
   },
   "devDependencies": {

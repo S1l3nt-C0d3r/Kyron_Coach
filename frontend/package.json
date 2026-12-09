@@ -17,7 +17,7 @@
     "react": "^19.3.0",
     "react-dom": "^19.3.0",
     "typescript": "latest",
-    "vite": "latest"
+    "vite": "^8.4.2"
   },
   "devDependencies": {
     "@types/react": "^19.3.0",
