@@ -18,9 +18,6 @@ export type Athlete = {
 };
 
 const configuredDataDirectory = process.env.DATA_DIR;
-if (process.env.NODE_ENV === "production" && (!configuredDataDirectory || !path.isAbsolute(configuredDataDirectory))) {
-  throw new Error("DATA_DIR must be set to an absolute path on a persistent production disk.");
-}
 const dataDirectory = path.resolve(configuredDataDirectory || path.join(process.cwd(), "data"));
 
 fs.mkdirSync(dataDirectory, { recursive: true });
