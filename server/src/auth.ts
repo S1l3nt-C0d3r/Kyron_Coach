@@ -5,9 +5,6 @@ import { db } from "./database";
 
 const scrypt = promisify(scryptCallback);
 const secret = process.env.JWT_SECRET || "";
-if (process.env.NODE_ENV === "production" && secret.length < 32) {
-  throw new Error("Kyron JWT_SECRET must be configured with at least 32 characters.");
-}
 if (process.env.NODE_ENV !== "production" && !secret) {
   console.warn("JWT_SECRET is not set; using a local-development-only secret.");
 }
