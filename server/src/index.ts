@@ -17,13 +17,13 @@ const PORT = Number(process.env.PORT || 4000);
 // The database module owns the single process-wide SQLite connection and schema setup.
 // DATA_DIR is resolved centrally so Render persistent disks are respected.
 
-const configuredOrigins = (process.env.CORS_ORIGIN || "")
+const configuredOrigins = (process.env.CORS_VALUE || "")
   .split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
 if (process.env.NODE_ENV === "production" && configuredOrigins.length === 0) {
-  throw new Error("CORS_ORIGIN must contain the exact production frontend origin(s).");
+  throw new Error("CORS_VALUE must contain the exact production frontend origin(s).");
 }
 if (process.env.NODE_ENV === "production" && (process.env.AKILES_INTEGRATION_KEY || "").length < 32) {
   throw new Error("AKILES_INTEGRATION_KEY must be at least 32 characters in production.");
