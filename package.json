@@ -18,10 +18,13 @@
     "react-dom": "19.0.0"
   },
   "devDependencies": {
-    "@vitejs/plugin-react": "4.7.0",
     "@types/react": "19.0.0",
     "@types/react-dom": "19.0.0",
+    "@vitejs/plugin-react": "4.7.0",
     "typescript": "5.7.3",
-    "vite": "6.0.5"
+    "vite": "^6.4.6"
+  },
+  "allowScripts": {
+    "esbuild@0.25.12": true
   }
 }

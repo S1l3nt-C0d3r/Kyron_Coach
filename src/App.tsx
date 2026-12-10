@@ -9,7 +9,10 @@ import TrainingPage from "./pages/TrainingPage";
 import SchedulePage from "./pages/SchedulePage";
 import CampsPage from "./pages/CampsPage";
 import CompetitionsPage from "./pages/CompetitionsPage";
+import CareerPassport from "./pages/CareerPassport";
 import BackendDownScreen from "./components/BackendDownScreen";
+import AuthScreen from "./components/AuthScreen";
+import { apiFetch, apiUrl, type AuthResponse, type CoachSummary } from "./lib/api";
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
@@ -26,6 +29,9 @@ type StoredCollectionsResponse = {
 
 export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
+  const [authToken, setAuthToken] = useState(() => window.sessionStorage.getItem("kyron_access_token") || "");
+  const [coach, setCoach] = useState<CoachSummary | null>(null);
+  const [authChecking, setAuthChecking] = useState(() => Boolean(window.sessionStorage.getItem("kyron_access_token")));
   const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(
     null,
   );
@@ -68,6 +74,24 @@ export default function App() {
   }, [page, selectedAthleteId]);
 
   useEffect(() => {
+    const token = window.sessionStorage.getItem("kyron_access_token");
+    if (!token) { setAuthChecking(false); return; }
+    let active = true;
+    fetch(apiUrl("/api/auth/me"), { headers: { Authorization: `Bearer ${token}` } })
+      .then(async response => {
+        const payload = await response.json().catch(() => ({})) as { coach?: CoachSummary };
+        if (!response.ok || !payload.coach) throw new Error("Session is no longer valid.");
+        if (active) { setCoach(payload.coach); setAuthToken(token); }
+      })
+      .catch(() => {
+        window.sessionStorage.removeItem("kyron_access_token");
+        if (active) { setAuthToken(""); setCoach(null); }
+      })
+      .finally(() => { if (active) setAuthChecking(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
     let active = true;
     let timer: number | undefined;
     const checkBackend = async () => {
@@ -105,7 +129,7 @@ export default function App() {
     setAthleteError("");
 
     try {
-      const response = await fetch(`${API_URL}/api/athletes`);
+      const response = await apiFetch(`${API_URL}/api/athletes`);
 
       if (!response.ok) {
         throw new Error(`Could not load athletes (${response.status})`);
@@ -124,7 +148,7 @@ export default function App() {
   };
 
   const addAthlete = async (athlete: Omit<Athlete, "id">): Promise<Athlete> => {
-    const response = await fetch(`${API_URL}/api/athletes`, {
+    const response = await apiFetch(`${API_URL}/api/athletes`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(athlete),
@@ -160,7 +184,7 @@ export default function App() {
     id: string,
     stats: { power: number; speed: number; endurance: number },
   ): Promise<Athlete> => {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_URL}/api/athletes/${encodeURIComponent(id)}/performance`,
       {
         method: "PATCH",
@@ -187,7 +211,7 @@ export default function App() {
   };
 
   const deleteAthlete = async (id: string): Promise<void> => {
-    const response = await fetch(
+    const response = await apiFetch(
       `${API_URL}/api/athletes/${encodeURIComponent(id)}`,
       { method: "DELETE" },
     );
@@ -228,8 +252,10 @@ export default function App() {
   };
 
   useEffect(() => {
+    if (authChecking || !authToken) return;
     void loadAthletes();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authToken, authChecking]);
 
   useEffect(() => {
     void loadCompetitions();
@@ -243,6 +269,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    if (authChecking || !authToken) return;
     let cancelled = false;
 
     async function loadAndMigrateAppData() {
@@ -250,7 +277,7 @@ export default function App() {
       setAppDataError("");
 
       try {
-        const stateResponse = await fetch(`${API_URL}/api/app-state`);
+        const stateResponse = await apiFetch(`${API_URL}/api/app-state`);
         if (!stateResponse.ok) {
           throw new Error(`Could not load app data (${stateResponse.status})`);
         }
@@ -268,7 +295,7 @@ export default function App() {
         const needsMigration = !(state.initialized.sessions && state.initialized.camps && state.initialized.workoutLogs);
 
         if (needsMigration) {
-          const migrationResponse = await fetch(`${API_URL}/api/app-state/migrate`, {
+          const migrationResponse = await apiFetch(`${API_URL}/api/app-state/migrate`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -311,10 +338,10 @@ export default function App() {
     };
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appDataRetry]);
+  }, [appDataRetry, authToken, authChecking]);
 
   useEffect(() => {
-    if (!appDataReady) return;
+    if (!appDataReady || !authToken) return;
 
     const controller = new AbortController();
 
@@ -323,7 +350,7 @@ export default function App() {
       data: unknown[],
     ) {
       try {
-        const response = await fetch(`${API_URL}/api/app-state/${collection}`, {
+        const response = await apiFetch(`${API_URL}/api/app-state/${collection}`, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ data }),
@@ -350,7 +377,7 @@ export default function App() {
     void saveCollection("workoutLogs", workoutLogs);
 
     return () => controller.abort();
-  }, [appDataReady, sessions, camps, workoutLogs]);
+  }, [appDataReady, sessions, camps, workoutLogs, authToken]);
 
   const openAthlete = (id: string) => {
     setSelectedAthleteId(id);
@@ -375,7 +402,7 @@ export default function App() {
     const session = sessions.find((item) => item.id === sessionId);
     if (!session || session.completed) return;
 
-    const response = await fetch(`${API_URL}/api/integrations/training-sessions/${encodeURIComponent(sessionId)}/complete`, {
+    const response = await apiFetch(`${API_URL}/api/integrations/training-sessions/${encodeURIComponent(sessionId)}/complete`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ efforts }),
@@ -420,6 +447,37 @@ export default function App() {
     setSessions((current) => [...current, session]);
   };
 
+  const handleAuthenticated = (payload: AuthResponse) => {
+    window.sessionStorage.setItem("kyron_access_token", payload.token);
+    setCoach(payload.coach);
+    setAuthToken(payload.token);
+    setAuthChecking(false);
+    setAppDataReady(false);
+    setPage("dashboard");
+  };
+
+  const handleLogout = () => {
+    window.sessionStorage.removeItem("kyron_access_token");
+    window.sessionStorage.removeItem("boxingos-training");
+    window.sessionStorage.removeItem("boxingos-camps");
+    window.sessionStorage.removeItem("boxingos-workout-logs");
+    setAuthToken("");
+    setCoach(null);
+    setAthletes([]);
+    setSessions([]);
+    setCamps([]);
+    setWorkoutLogs([]);
+    setAppDataReady(false);
+    setSelectedAthleteId(null);
+    setPage("dashboard");
+  };
+
+  useEffect(() => {
+    const onUnauthorized = () => handleLogout();
+    window.addEventListener("kyron:unauthorized", onUnauthorized);
+    return () => window.removeEventListener("kyron:unauthorized", onUnauthorized);
+  }, []);
+
   const retryAppData = () => {
     setAppDataReady(false);
     setAppDataRetry((value) => value + 1);
@@ -435,11 +493,18 @@ export default function App() {
     );
   }
 
+  if (authChecking) {
+    return <main className="auth-screen"><div className="auth-panel"><p className="eyebrow">KYRON COACH</p><h1>Restoring your workspace…</h1></div></main>;
+  }
+
+  if (!authToken || !coach) return <AuthScreen onAuthenticated={handleAuthenticated} />;
+
   return (
     <div className="app">
       <Sidebar page={page} setPage={setPage} />
 
       <main className="main-content">
+        <div className="workspace-bar"><span>Private workspace · {coach.name}</span><button className="logout-button" onClick={handleLogout}>Sign out</button></div>
         {appDataError && (
           <div className="empty-state" role="alert">
             <p>{appDataError}</p>
@@ -513,6 +578,8 @@ export default function App() {
             onComplete={completeSession}
           />
         )}
+
+        {page === "passport" && <CareerPassport />}
 
         {page === "camps" && (
           <CampsPage

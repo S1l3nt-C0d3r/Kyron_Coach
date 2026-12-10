@@ -2,6 +2,7 @@ import "dotenv/config";
 import { Router, type Request, type Response } from "express";
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import { db } from "./database";
+import { requireCoachAuth } from "./auth";
 
 const router = Router();
 const integrationKey = process.env.AKILES_INTEGRATION_KEY || "";
@@ -30,9 +31,12 @@ function requireIntegrationKey(req: Request, res: Response, next: () => void) {
 // ------------------------------------------------------
 
 router.get("/coaches", requireIntegrationKey, (_req, res) => {
+	const coachId = process.env.KYRON_COACH_ID || "kyron-primary-coach";
+	const primaryCoach = db.prepare("SELECT name, email FROM coaches WHERE id = ? AND status = 'active'")
+		.get(coachId) as { name: string; email: string } | undefined;
 	const profile = {
-		id: process.env.KYRON_COACH_ID || "kyron-primary-coach",
-		name: process.env.KYRON_COACH_NAME || "",
+		id: coachId,
+		name: process.env.KYRON_COACH_NAME || primaryCoach?.name || "",
 		discipline: process.env.KYRON_COACH_DISCIPLINE || "Boxing",
 		location: process.env.KYRON_COACH_LOCATION || "",
 		experience: Number(process.env.KYRON_COACH_EXPERIENCE || 0),
@@ -42,7 +46,7 @@ router.get("/coaches", requireIntegrationKey, (_req, res) => {
 		verified: process.env.KYRON_COACH_VERIFIED === "true",
 		rate: Number(process.env.KYRON_COACH_RATE || 0),
 		phone: process.env.KYRON_COACH_PHONE || "",
-		email: process.env.KYRON_COACH_EMAIL || "",
+		email: process.env.KYRON_COACH_EMAIL || primaryCoach?.email || "",
 		website: process.env.KYRON_COACH_WEBSITE || "",
 	};
 
@@ -55,11 +59,12 @@ router.get("/coaches", requireIntegrationKey, (_req, res) => {
 // ONBOARDING INVITATIONS
 // ------------------------------------------------------
 
-router.post("/onboarding-invitations", (req, res) => {
+router.post("/onboarding-invitations", requireCoachAuth, (req, res) => {
 	const { athleteId, athleteName, athleteEmail, message } = req.body || {};
 
-	const coachId = process.env.KYRON_COACH_ID || "kyron-primary-coach";
-	const coachName = process.env.KYRON_COACH_NAME || "Kyron Coach";
+	const coachId = req.coachId!;
+	const coach = db.prepare("SELECT name FROM coaches WHERE id = ?").get(coachId) as {name:string};
+	const coachName = coach.name;
 
 	if (
 		typeof athleteId !== "string" ||
@@ -77,8 +82,8 @@ router.post("/onboarding-invitations", (req, res) => {
 	}
 
 	const athlete = db
-		.prepare("SELECT id, name FROM athletes WHERE id = ?")
-		.get(athleteId.trim()) as { id: string; name: string } | undefined;
+		.prepare("SELECT id, name FROM athletes WHERE id = ? AND owner_id = ?")
+		.get(athleteId.trim(), coachId) as { id: string; name: string } | undefined;
 
 	if (!athlete) {
 		return res.status(404).json({ error: "Kyron athlete was not found." });
@@ -374,7 +379,7 @@ router.post("/workout-completions", requireIntegrationKey, (req, res) => {
 // Coach-facing workout history for a specific Kyron athlete.
 router.get(
 	"/athletes/:athleteId/workouts",
-	requireIntegrationKey,
+	requireCoachAuth,
 	(req, res) => {
 		const workouts = db
 			.prepare(
@@ -391,10 +396,10 @@ router.get(
           notes,
           source_workout_id AS sourceWorkoutId
          FROM akiles_shared_workouts
-         WHERE athlete_id = ?
+         WHERE athlete_id = ? AND relationship_id IN (SELECT id FROM akiles_relationships WHERE coach_id = ?)
          ORDER BY log_date DESC`,
 			)
-			.all(req.params.athleteId);
+			.all(req.params.athleteId, req.coachId!);
 
 		res.json({ workouts });
 	},
@@ -415,29 +420,30 @@ router.get("/assigned-workouts", requireIntegrationKey, (req, res) => {
 
 	const relationship = db
 		.prepare(
-			`SELECT athlete_id
+			`SELECT athlete_id, coach_id
        FROM akiles_relationships
        WHERE lower(athlete_email) = ?
          AND status = 'active'
        ORDER BY created_at DESC
        LIMIT 1`,
 		)
-		.get(email) as { athlete_id: string | null } | undefined;
+		.get(email) as { athlete_id: string | null; coach_id: string } | undefined;
 
 	if (!relationship?.athlete_id) {
 		return res.json({ workouts: [] });
 	}
 	const athleteId = relationship.athlete_id;
+	const coachId = relationship.coach_id;
 
 	const rows = db
 		.prepare(
 			`SELECT s.data_json
        FROM training_sessions s
        INNER JOIN session_athletes sa ON sa.session_id = s.id
-       WHERE sa.athlete_id = ?
+       WHERE sa.athlete_id = ? AND s.owner_id = ?
        ORDER BY s.session_date, s.session_time`,
 		)
-		.all(relationship.athlete_id) as { data_json: string }[];
+		.all(relationship.athlete_id, coachId) as { data_json: string }[];
 
 	const workouts = rows
 		.map((row) => {
@@ -469,21 +475,21 @@ router.get("/coach-notes", requireIntegrationKey, (req, res) => {
 
 	const relationship = db
 		.prepare(
-			`SELECT athlete_id AS athleteId, coach_name AS coachName
+			`SELECT athlete_id AS athleteId, coach_name AS coachName, coach_id AS coachId
      FROM akiles_relationships
      WHERE lower(athlete_email) = ? AND status = 'active'
      ORDER BY created_at DESC LIMIT 1`,
 		)
-		.get(email) as { athleteId: string | null; coachName: string } | undefined;
+		.get(email) as { athleteId: string | null; coachName: string; coachId: string } | undefined;
 
 	if (!relationship?.athleteId) return res.json({ notes: [] });
 	const notes = db
 		.prepare(
 			`SELECT id, athleteId, message, createdAt
-     FROM coach_notes WHERE athleteId = ?
+     FROM coach_notes WHERE athleteId = ? AND owner_id = ?
      ORDER BY createdAt DESC, rowid DESC`,
 		)
-		.all(relationship.athleteId);
+		.all(relationship.athleteId, relationship.coachId);
 	res.json({ notes, coachName: relationship.coachName });
 });
 
@@ -492,9 +498,9 @@ router.get("/coach-notes", requireIntegrationKey, (req, res) => {
 // Kyron remains the source of truth. Akiles pulls completed sessions
 // through GET /assigned-workouts using KYRON_API_URL + the shared key.
 // ------------------------------------------------------
-router.post("/training-sessions/:sessionId/complete", (req, res) => {
+router.post("/training-sessions/:sessionId/complete", requireCoachAuth, (req, res) => {
 	const sessionId = String(req.params.sessionId || "");
-	const session = db.prepare(`SELECT id, data_json AS dataJson FROM training_sessions WHERE id = ?`).get(sessionId) as { id: string; dataJson: string } | undefined;
+	const session = db.prepare(`SELECT id, data_json AS dataJson FROM training_sessions WHERE id = ? AND owner_id = ?`).get(sessionId, req.coachId!) as { id: string; dataJson: string } | undefined;
 	if (!session) return res.status(404).json({ error: "Training session not found." });
 
 	let workout: any;
@@ -523,7 +529,7 @@ router.post("/training-sessions/:sessionId/complete", (req, res) => {
 	workout.efforts = { ...(workout.efforts || {}), ...efforts };
 	workout.rpe = Number((Object.values(efforts).reduce((sum, value) => sum + value, 0) / athleteIds.length).toFixed(1));
 
-	db.prepare(`UPDATE training_sessions SET completed = 1, data_json = ? WHERE id = ?`).run(JSON.stringify(workout), sessionId);
+	db.prepare(`UPDATE training_sessions SET completed = 1, data_json = ? WHERE id = ? AND owner_id = ?`).run(JSON.stringify(workout), sessionId, req.coachId!);
 	res.json({ success: true, alreadyCompleted, completedAt, efforts, synced: "available-via-kyron-api" });
 });
 

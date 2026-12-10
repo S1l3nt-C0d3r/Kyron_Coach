@@ -6,7 +6,8 @@ export type Page =
   | "schedule"
   | "athletes"
   | "training"
-  | "camps";
+  | "camps"
+  | "passport";
 
 export type Athlete = {
   id: string;

@@ -4,7 +4,8 @@ export type SidebarIconName =
   | "camps"
   | "calendar"
   | "sword"
-  | "helmet";
+  | "helmet"
+  | "shield";
 
 export default function SidebarIcon({ name }: { name: SidebarIconName }) {
   const common = {
@@ -59,6 +60,14 @@ export default function SidebarIcon({ name }: { name: SidebarIconName }) {
         <svg {...common}>
           <path d="m6 18 12-12M14.5 4.5l5 5M12.5 7.5l4 4" />
           <path d="m4 17 3 3M3 21l5-5M17 3l4 4" />
+        </svg>
+      );
+
+    case "shield":
+      return (
+        <svg {...common}>
+          <path d="M12 3 20 6v5c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6l8-3Z" />
+          <path d="m8.5 12 2.2 2.2 4.8-5" />
         </svg>
       );
 

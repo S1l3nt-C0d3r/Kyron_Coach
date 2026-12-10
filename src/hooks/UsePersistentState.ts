@@ -6,7 +6,7 @@ export function usePersistentState<T>(
 ): [T, React.Dispatch<React.SetStateAction<T>>] {
   const [value, setValue] = useState<T>(() => {
     try {
-      const saved = localStorage.getItem(key);
+      const saved = sessionStorage.getItem(key);
       return saved ? (JSON.parse(saved) as T) : initialValue;
     } catch {
       return initialValue;
@@ -15,9 +15,9 @@ export function usePersistentState<T>(
 
   useEffect(() => {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      sessionStorage.setItem(key, JSON.stringify(value));
     } catch (error) {
-      console.error(`Could not save "${key}" to local storage.`, error);
+      console.error(`Could not save "${key}" to session storage.`, error);
     }
   }, [key, value]);
 

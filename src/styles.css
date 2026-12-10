@@ -3672,3 +3672,43 @@ button, input, select, textarea { font-family: inherit; }
     padding-top: 10px;
   }
 }
+
+/* Authentication and private workspace controls */
+.auth-screen {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 28px 18px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(200,164,93,.12), transparent 45%), #0b0b0c;
+  color: #f4eddd;
+}
+.auth-panel {
+  width: min(100%, 470px);
+  padding: clamp(24px, 5vw, 42px);
+  border: 1px solid #393126;
+  border-radius: 18px;
+  background: #141414;
+  box-shadow: 0 24px 80px rgba(0,0,0,.35);
+}
+.auth-brand { display:flex; align-items:center; gap:12px; margin-bottom:30px; color:#e6cc8f; font-weight:800; letter-spacing:.16em; }
+.auth-brand img { width:42px; height:42px; object-fit:contain; }
+.auth-brand small { display:block; color:#aaa59a; font-size:9px; letter-spacing:.28em; }
+.auth-panel h1 { margin:8px 0 10px; color:#fffdf7; font-size:clamp(28px,5vw,38px); line-height:1.12; }
+.auth-subtitle,.auth-hint,.auth-footnote { color:#aaa59a; font-size:13px; line-height:1.6; }
+.auth-form { display:grid; gap:16px; margin-top:26px; }
+.auth-form label { display:grid; gap:7px; color:#e8dfce; font-size:13px; font-weight:600; }
+.auth-form input { width:100%; min-height:46px; padding:11px 13px; border:1px solid #51452f; border-radius:9px; outline:none; background:#0d0d0e; color:#fffdf7; font:inherit; }
+.auth-form input:focus { border-color:#c8a45d; box-shadow:0 0 0 3px rgba(200,164,93,.13); }
+.auth-submit { width:100%; min-height:48px; margin-top:4px; }
+.auth-submit:disabled { opacity:.65; cursor:wait; }
+.auth-error { padding:11px 13px; border:1px solid #874b45; border-radius:8px; background:rgba(135,75,69,.12); color:#ffb7ad; font-size:13px; }
+.auth-switch { margin:22px 0 0; color:#aaa59a; font-size:13px; text-align:center; }
+.auth-switch button { border:0; background:none; color:#e6cc8f; font:inherit; font-weight:700; cursor:pointer; }
+.auth-footnote { margin:22px 0 0; font-size:11px; text-align:center; }
+.workspace-bar { display:flex; align-items:center; justify-content:flex-end; gap:14px; min-height:38px; margin:0 0 12px; color:var(--arete-muted,#aaa59a); font-size:12px; }
+.logout-button { border:1px solid #51452f; border-radius:8px; padding:7px 12px; background:#141414; color:#e6cc8f; font:inherit; cursor:pointer; }
+.logout-button:hover { border-color:#c8a45d; background:#1b1a18; }
+@media (max-width:760px) { .workspace-bar { padding:0 2px; } }
+
+/* Career Passport */
+.passport-page{display:grid;gap:22px}.passport-page .form-card{padding:24px}.passport-page .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.passport-page .form-grid label{display:grid;gap:7px;color:var(--muted,#aaa);font-size:12px}.passport-page input:not([type=checkbox]),.passport-page textarea,.passport-page select{width:100%;padding:11px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface,#151515);color:inherit;font:inherit}.passport-page .wide{grid-column:1/-1}.passport-records{display:grid;gap:10px;margin-top:18px}.passport-page .session-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.passport-page .session-card p,.passport-page .session-card small{display:block;color:var(--muted,#aaa);margin:5px 0}.passport-page .privacy-note{display:grid;gap:6px;padding:16px;border:1px solid var(--border,#383838);border-radius:10px}@media(max-width:700px){.passport-page .form-grid{grid-template-columns:1fr}}

@@ -19,6 +19,7 @@ export default function Sidebar({ page, setPage }: Props) {
     { id: "schedule", label: "Schedule", icon: "calendar" },
     { id: "training", label: "Training", icon: "sword" },
     { id: "athletes", label: "Athletes", icon: "helmet" },
+    { id: "passport", label: "Career Passport", icon: "shield" },
   ];
 
   return (
