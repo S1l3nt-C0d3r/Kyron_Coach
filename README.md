@@ -1,111 +1,401 @@
-# Kyron Coach — Phase 0 production foundation
+# KYRON COACH
+### The Coach's Command Centre | Areté
 
-Kyron is the private operating system for combat-sports coaches. This release keeps the existing React/Vite frontend, Express/TypeScript API, SQLite persistence and Akiles integration contract, while adding coach authentication, workspace isolation, safer deployment defaults and CI/CD.
+<p align="center">
+  <strong>Plan. Train. Compete. Evolve.</strong>
+</p>
 
-## Repository layout
+Kyron Coach is a digital coaching and athlete-management platform designed to help combat sports coaches organise their athletes, structure training programmes, manage competitions, and oversee athlete development from a single workspace.
 
-```text
-backend/                 Express + TypeScript API, SQLite and Akiles connector
-frontend/                React + TypeScript + Vite application
-.github/workflows/       CI and manually gated production deployment
- tests/                   API security and isolation tests
+Built as part of the **Areté** ecosystem, Kyron Coach serves as the coach-facing application, providing the tools needed to manage the complete coaching workflow — from onboarding athletes and planning training sessions to organising camps and preparing athletes for competition.
+
+The goal is simple: give coaches a structured digital environment to develop better athletes, make informed decisions, and manage their teams more effectively.
+
+---
+
+## 1. The Idea Behind Kyron
+
+Combat sports training involves much more than showing up at a gym and completing workouts.
+
+A coach must manage multiple athletes, understand their individual strengths and weaknesses, plan training sessions, monitor progress, organise camps, prepare athletes for competitions, and maintain a consistent training structure.
+
+Much of this process is traditionally handled through notebooks, spreadsheets, messaging applications, and disconnected tools.
+
+**Kyron aims to bring these workflows together.**
+
+Instead of treating training as an isolated activity, Kyron approaches coaching as a continuous athlete-development process.
+
+It provides coaches with a centralised platform to:
+
+- Maintain organised athlete profiles.
+- Plan and schedule individual and group training sessions.
+- Track workout structures, sets, repetitions, rounds, and duration.
+- Maintain an exercise library for structured training.
+- Organise training camps.
+- Manage competitions and preparation.
+- Monitor scheduled activities and athlete development.
+- Keep coaching operations organised through a unified dashboard.
+
+Kyron is designed around the idea that every athlete has a journey, every training session has a purpose, and every competition is part of a larger development process.
+
+---
+
+## 2. The Areté Ecosystem
+
+Kyron Coach is one component of the broader Areté platform.
+
+| Product | Purpose |
+|---|---|
+| **Areté** | Parent platform and ecosystem |
+| **Kyron Coach** | Coach-facing athlete and training management application |
+| **Akiles Athlete** | Athlete-facing application |
+
+The ecosystem is envisioned around a connected relationship between coaches and athletes.
+
+Kyron provides coaches with the tools to plan, organise, and guide development, while Akiles Athlete represents the athlete-facing side of the platform.
+
+---
+
+## 3. Application Modules
+
+Kyron Coach is organised into specialised modules, each addressing a different aspect of coaching and athlete management.
+
+### 3.1 Dashboard — Pantheon
+
+The Dashboard acts as the central command centre of the application.
+
+It provides coaches with an overview of their operations and helps them understand what requires attention.
+
+**Purpose:**
+- Provide a central overview of coaching activities.
+- Make important information accessible without navigating through multiple sections.
+- Give coaches a starting point for managing their daily workflow.
+
+The Pantheon identity represents the central place from which the coach oversees the entire system.
+
+### 3.2 Athlete Management — Spartan Helmet
+
+The Athletes module provides a structured way to manage the people a coach trains.
+
+Each athlete can have an individual profile, allowing the coach to maintain athlete-specific information and associate training activities with the correct person.
+
+**Core functionality:**
+- Create and manage athlete profiles.
+- Maintain athlete information.
+- Access individual athlete records.
+- Associate athletes with training sessions.
+- Organise athletes within the coaching workflow.
+- Support athlete-specific development and tracking.
+
+The objective is to move away from scattered athlete records and towards a structured athlete-management system.
+
+### 3.3 Training Management — The Sword
+
+Training is one of the core modules of Kyron Coach.
+
+It allows coaches to create and schedule structured workouts for one or multiple athletes.
+
+**Core functionality:**
+- Assign workouts to selected athletes.
+- Select exercises from the exercise library.
+- Categorise training sessions.
+- Associate workouts with training camps.
+- Schedule sessions by date and time.
+- Add optional training notes.
+- Choose between different workout tracking methods.
+
+**Supported tracking methods:**
+
+| Tracking method | Information recorded |
+|---|---|
+| Sets & Reps | Number of sets and repetitions per set |
+| Time | Workout duration and rounds |
+| Both | Combined time-based and sets-and-reps tracking |
+
+Training sessions can be scheduled first and subsequently marked as completed. Completed sessions can then contribute to the athlete's training history.
+
+The Training module is intended to make workout planning structured, repeatable, and easier to manage.
+
+### 3.4 Exercise Library
+
+The Exercise Library provides a collection of exercises that coaches can use while creating training sessions.
+
+Rather than manually entering every workout from scratch, coaches can select exercises from an organised list.
+
+Exercises can be associated with training categories, helping maintain consistency when planning different types of sessions.
+
+The library supports the wider objective of building structured training programmes rather than relying on informal workout descriptions.
+
+### 3.5 Schedule Management — The Calendar
+
+The Schedule module provides a calendar-oriented view of planned coaching activities.
+
+It helps coaches keep track of upcoming sessions and organise their training commitments.
+
+**Purpose:**
+- View scheduled training activities.
+- Keep track of workout dates and timings.
+- Organise upcoming sessions.
+- Maintain visibility over the coaching calendar.
+
+The Schedule module complements Training by providing a broader view of planned activities rather than focusing only on the creation of an individual workout.
+
+### 3.6 Training Camps
+
+Training camps allow coaches to organise athletes and training activities around a dedicated camp.
+
+A camp can be associated with participating athletes and used when scheduling workouts.
+
+**Core functionality:**
+- Create and manage training camps.
+- Associate athletes with camps.
+- Link scheduled workouts to a camp.
+- Maintain a connection between camp participation and training activities.
+
+This makes it easier to organise focused training periods, group preparation, and structured athlete development.
+
+### 3.7 Competitions — Crossed Spears
+
+The Competitions module represents the competitive side of athlete development.
+
+Competition management is an important part of combat sports coaching because training programmes are often structured around upcoming events.
+
+Kyron includes a dedicated area for managing competition-related information and keeping competitive activities within the coach's workflow.
+
+The module is designed to complement training and camp management, helping coaches approach competition preparation as part of a larger athlete-development process.
+
+### 3.8 Forms and Supporting Workflows
+
+The application also includes forms and supporting interfaces used throughout its management modules.
+
+These provide structured ways to enter and manage information rather than relying on unstructured manual records.
+
+Together, the modules create a connected workflow for managing athletes, training activities, camps, competitions, and schedules.
+
+---
+
+## 4. The Kyron Workflow
+
+Kyron is designed around a connected coaching workflow.
+
+A typical coaching process can be represented as:
+
+1. **Manage Athletes** — Create and maintain athlete profiles.
+2. **Organise Training** — Select exercises and structure workouts.
+3. **Schedule Sessions** — Assign athletes and set dates and timings.
+4. **Manage Camps** — Group athletes into dedicated training camps.
+5. **Prepare for Competition** — Manage competition-related activities.
+6. **Track Development** — Maintain training records and completed-session history.
+
+The different modules are intended to work together rather than function as isolated tools.
+
+---
+
+## 5. Design Philosophy and Visual Identity
+
+Kyron's visual identity draws inspiration from classical Greek architecture, mythology, and the ideals associated with discipline, excellence, and athletic development.
+
+The interface follows a refined dark aesthetic with a restrained metallic-gold accent system.
+
+### Colour Palette
+
+| Colour | Purpose |
+|---|---|
+| Black | Primary interface and backgrounds |
+| Gold | Accents, highlights, and emphasis |
+| Ivory | Readable text and softer contrast |
+
+The combination is intended to create a premium, disciplined, and recognisable visual identity.
+
+### Typography
+
+The design incorporates **Cormorant Unicase**, a typeface chosen to reinforce the application's classical Greek-inspired character.
+
+### Iconography
+
+The navigation system uses symbolic references to Greek and Spartan imagery.
+
+| Module | Visual Symbol | Meaning |
+|---|---|---|
+| Dashboard | Pantheon | Central command and oversight |
+| Competitions | Crossed Spears | Competition and combat |
+| Schedule | Calendar | Planning and organisation |
+| Training | Sword | Discipline and preparation |
+| Athletes | Spartan Helmet | Strength, identity, and athletic development |
+
+The visual language is intentionally softer and more refined than an aggressive combat-sports aesthetic.
+
+The objective is to combine the seriousness of athletic performance with the elegance of classical design.
+
+---
+
+## 6. Technology Stack
+
+Kyron Coach uses a modern web-development stack.
+
+### Frontend
+
+- **React** — Component-based user interface.
+- **TypeScript** — Type safety and maintainable application logic.
+- **Vite** — Development server and build tooling.
+- **CSS** — Custom styling and application design system.
+
+### Application Architecture
+
+The application is organised into reusable components, pages, shared types, utilities, and data modules.
+
+This separation makes it easier to maintain individual modules and extend the application without unnecessarily affecting unrelated functionality.
+
+---
+
+## 7. Running the Project Locally
+
+### Prerequisites
+
+Make sure the following are installed:
+
+- Node.js
+- npm
+- Git
+
+### Installation
+
+Clone the repository:
+
+```bash
+git clone <YOUR_REPOSITORY_URL>
 ```
 
-## Requirements
+Navigate into the project directory:
 
-- Node.js 22.x
-- npm 10.x
-- A paid Render web service with a persistent disk mounted for the backend's `DATA_DIR` in production
+```bash
+cd <PROJECT_DIRECTORY>
+```
 
-## Local development
+Navigate into the frontend directory if the repository contains separate frontend and backend folders:
 
-1. Copy `backend/.env.example` to `backend/.env`.
-2. Set distinct random values for `JWT_SECRET`, `COACH_SIGNUP_SECRET`, `AKILES_INTEGRATION_KEY` and `INGESTION_SECRET`.
-3. Install and build the backend:
+```bash
+cd frontend
+```
 
-   ```bash
-   cd backend
-   npm ci
-   npm run build
-   npm run dev
-   ```
+Install dependencies:
 
-4. In another terminal:
+```bash
+npm install
+```
 
-   ```bash
-   cd frontend
-   cp .env.example .env
-   npm ci
-   npm run dev
-   ```
+Start the development server:
 
-5. Open `http://localhost:5173`. Create the first coach account using the `COACH_SIGNUP_SECRET` from the backend environment. The signup code is not a frontend environment variable and must never be committed to the repository.
+```bash
+npm run dev
+```
 
-The frontend stores its 12-hour bearer token in `sessionStorage`, not persistent browser storage. Signing out removes the token. A valid session survives a page refresh in the same browser tab.
+Vite will provide a local development URL in the terminal, usually:
 
-## Production environment
+```text
+http://localhost:5173
+```
 
-Configure these on the paid Render backend service. The included `render.yaml` provisions a paid 0.5 CPU, 512 MB web service and a persistent disk mounted at `/var/data`; review `RENDER-DEPLOYMENT.md` before applying it. Do not redeploy the existing free service until its current SQLite data has been backed up.
+### Production Build
 
-| Variable | Purpose |
-|---|---|
-| `NODE_ENV` | Set to `production` |
-| `PORT` | Supplied by Render |
-| `DATA_DIR` | Path on the mounted persistent disk, e.g. `/var/data` |
-| `JWT_SECRET` | Unique random secret, at least 32 characters |
-| `COACH_SIGNUP_SECRET` | Private coach invitation code, at least 24 characters |
-| `CORS_ORIGIN` | Exact Vercel production origin(s), comma-separated; no wildcard |
-| `AKILES_INTEGRATION_KEY` | Same shared secret configured on Akiles; at least 32 characters |
-| `INGESTION_SECRET` | Separate secret for the manual ingestion endpoint |
-| `ENABLE_SCHEDULED_INGESTION` | Keep `false` unless periodic source polling is intentionally enabled |
-| `KYRON_COACH_ID` | Preserve the configured primary coach ID used by the existing Akiles connector |
-| `KYRON_COACH_NAME` | Coach profile returned by the existing connector |
+To generate a production build:
 
-Configure `VITE_API_URL` on Vercel to the Kyron API origin (no trailing `/api`).
+```bash
+npm run build
+```
 
-**Important:** The SQLite database must live on persistent storage. An ephemeral container filesystem is not a production database. Back up the SQLite database regularly and test restoration before relying on it.
+To run the production preview:
 
-## Authentication and privacy
+```bash
+npm run preview
+```
 
-- Coach registration requires the private signup code.
-- Passwords are stored as salted scrypt hashes; plaintext passwords are never stored.
-- Coach bearer tokens expire after 12 hours.
-- Athlete, notes, sessions, camps and workout-log access is scoped to the authenticated coach ID.
-- A coach cannot read, update or delete another coach's athlete by guessing its ID.
-- App-state collection replacement is scoped to the current coach workspace.
-- Akiles continues to authenticate server-to-server using the existing `AKILES_INTEGRATION_KEY` contract. Existing invitation, relationship, assigned-workout and coach-note routes are retained.
-- The existing first-coach registration migration assigns legacy pilot records to the first created coach account. Protect the signup code and create the intended owner account first.
+---
 
-## Data migration and backup
+## 8. Project Structure
 
-On startup, the API adds missing ownership columns to existing tables and labels pre-authentication records as `legacy`. The first coach account claims those legacy rows. This is an additive migration; it does not delete the SQLite database. **Before deploying over an existing production database, stop writes and take a complete backup of the database file.** Keep the original backup until the migrated application has been verified.
+The frontend follows a modular organisation.
 
-## CI
+A simplified representation:
 
-`.github/workflows/ci.yml` runs on pushes to `main`, pull requests and manual dispatch. It:
+```text
+kyron-coach/
+│
+├── frontend/
+│   ├── public/
+│   │
+│   ├── src/
+│   │   ├── components/
+│   │   │
+│   │   ├── pages/
+│   │   │   ├── DashboardPage.tsx
+│   │   │   ├── AthletesPage.tsx
+│   │   │   ├── TrainingPage.tsx
+│   │   │   └── ...
+│   │   │
+│   │   ├── data/
+│   │   │
+│   │   ├── utils/
+│   │   │
+│   │   ├── types/
+│   │   │
+│   │   ├── styles.css
+│   │   └── main.tsx
+│   │
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.ts
+│
+└── README.md
+```
 
-- installs locked dependencies using `npm ci`;
-- builds/typechecks the backend and frontend;
-- runs API tests covering authentication, private coach workspaces, app-state separation, CORS and the Akiles integration-key contract.
+*Note: This is a conceptual representation of the frontend organisation. Actual filenames and directory structure may differ.*
 
-The tests use a temporary SQLite database and CI-only secrets.
+---
 
-## Production deployment
+## 9. Project Vision
 
-`.github/workflows/deploy.yml` is manual-only and first calls the CI workflow. Configure a GitHub environment named `production` and add required reviewers before using it.
+Kyron is built around a broader idea: coaching should be treated as a structured system of athlete development.
 
-Required GitHub configuration:
+A coach should not have to manage training plans, athlete information, competition preparation, and schedules across disconnected platforms.
 
-- Secret `RENDER_DEPLOY_HOOK`
-- Secret `VERCEL_DEPLOY_HOOK`
-- Repository variable `KYRON_API_HEALTH_URL`, e.g. `https://your-kyron-api.onrender.com/api/health`
+By bringing these activities into one environment, Kyron aims to make coaching more organised, accessible, and consistent.
 
-The workflow deploys Render first, waits for the API health endpoint, then triggers Vercel. It does not create Render disks, configure service environment variables, set Vercel build variables, or create deployment hooks automatically.
+The long-term direction is to contribute to a connected combat-sports ecosystem where coaches and athletes can work together through dedicated digital tools.
 
-## No paid vendor dependency added
+**Kyron Coach is the coach's workspace. Akiles Athlete is the athlete's companion. Areté is the ecosystem that connects them.**
 
-Phase 0 uses the existing Render/Vercel deployment model, SQLite, GitHub Actions and Node packages. No paid authentication, monitoring, queue or database vendor has been introduced. See `RENDER-DEPLOYMENT.md` for the paid Render/Vercel setup and `PRODUCTION-OPERATIONS.md` for persistence, backups and optional paid services.
+---
 
-## Career Passport (Phase 1)
+## 10. Project Status
 
-The authenticated coach can open **Career Passport** in the sidebar to maintain a professional headline, discipline, experience, specialties, qualifications, achievements and contributions. New records are `self_reported`. Sharing is private by default and uses a named recipient, selected scopes, a 1–90 day expiry and a revocable one-time bearer token. See the ecosystem release's `PHASE1-CAREER-PASSPORT.md` for the API contract and Areté integration plan.
+Kyron Coach is under active development.
+
+The application includes dedicated modules for:
+
+- Dashboard
+- Athlete management
+- Training management
+- Exercise library
+- Training camps
+- Competition management
+- Scheduling
+- Supporting forms and workflows
+
+Features and integrations may evolve as development progresses.
+
+---
+
+## 11. Philosophy
+
+The name Kyron is intended to evoke the qualities of a guide, mentor, and instructor.
+
+The application is built around the belief that athletic excellence is not accidental. It is developed through discipline, consistency, preparation, and guidance.
+
+Inspired by the classical ideal of **Areté — excellence through the fulfilment of one's potential** — Kyron aims to give coaches the tools to help athletes become better versions of themselves.
+
+<p align="center">
+  <strong>KYRON COACH</strong><br/>
+  <em>Forge discipline. Build excellence.</em><br/><br/>
+  Part of the Areté Ecosystem
+</p>
