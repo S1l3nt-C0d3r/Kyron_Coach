@@ -25,12 +25,6 @@ const configuredOrigins = (process.env.CORS_VALUE || "")
 if (process.env.NODE_ENV === "production" && configuredOrigins.length === 0) {
   throw new Error("CORS_VALUE must contain the exact production frontend origin(s).");
 }
-if (process.env.NODE_ENV === "production" && (process.env.AKILES_INTEGRATION_KEY || "").length < 32) {
-  throw new Error("AKILES_INTEGRATION_KEY must be at least 32 characters in production.");
-}
-if (process.env.NODE_ENV === "production" && (process.env.COACH_SIGNUP_SECRET || "").length < 24) {
-  throw new Error("COACH_SIGNUP_SECRET must be at least 24 characters in production.");
-}
 
 app.disable("x-powered-by");
 app.use((req, res, next) => {
