@@ -128,7 +128,7 @@ export default function App() {
     setLoadingAthletes(false);
     setAthleteError("");
 
-    /*try {
+    try {
       const response = await apiFetch(`${API_URL}/api/athletes`);
 
       if (!response.ok) {
@@ -144,7 +144,7 @@ export default function App() {
       );
     } finally {
       setLoadingAthletes(false);
-    }*/
+    }
   };
 
   const addAthlete = async (athlete: Omit<Athlete, "id">): Promise<Athlete> => {
