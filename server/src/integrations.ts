@@ -5,6 +5,12 @@ import { db } from "./database";
 import { requireCoachAuth } from "./auth";
 
 const router = Router();
+db.exec(`CREATE TABLE IF NOT EXISTS akiles_athlete_passports (
+ athlete_id TEXT PRIMARY KEY,
+ athlete_email TEXT NOT NULL,
+ passport_json TEXT NOT NULL,
+ updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);`);
 const integrationKey = process.env.AKILES_INTEGRATION_KEY || "";
 
 function requireIntegrationKey(req: Request, res: Response, next: () => void) {
@@ -304,6 +310,29 @@ router.get("/relationship", requireIntegrationKey, (req, res) => {
 		.get(email);
 
 	res.json({ relationship: relationship || null });
+});
+
+// Akiles pushes the athlete-owned Passport snapshot after an active relationship exists.
+router.post("/athlete-passports", requireIntegrationKey, (req, res) => {
+ const email=String(req.body?.athleteEmail||"").trim().toLowerCase();
+ const athleteId=String(req.body?.athleteId||"").trim();
+ const passport=req.body?.passport;
+ if(!email||!athleteId||!passport||typeof passport!=="object")return res.status(400).json({error:"Athlete identity and Passport snapshot are required."});
+ const active=db.prepare(`SELECT id FROM akiles_relationships WHERE athlete_id=? AND lower(athlete_email)=? AND status='active' ORDER BY created_at DESC LIMIT 1`).get(athleteId,email);
+ if(!active)return res.status(403).json({error:"An active athlete-coach relationship is required before sharing the Passport."});
+ const payload=JSON.stringify(passport);
+ if(payload.length>200000)return res.status(413).json({error:"Passport snapshot is too large."});
+ db.prepare(`INSERT INTO akiles_athlete_passports(athlete_id,athlete_email,passport_json,updated_at) VALUES(?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(athlete_id) DO UPDATE SET athlete_email=excluded.athlete_email,passport_json=excluded.passport_json,updated_at=CURRENT_TIMESTAMP`).run(athleteId,email,payload);
+ res.json({success:true,updatedAt:new Date().toISOString()});
+});
+
+// Coach can read the Passport only for an athlete with an active relationship to that coach.
+router.get("/athletes/:athleteId/passport", requireCoachAuth, (req, res) => {
+ const relationship=db.prepare(`SELECT id FROM akiles_relationships WHERE athlete_id=? AND coach_id=? AND status='active' ORDER BY created_at DESC LIMIT 1`).get(req.params.athleteId,req.coachId!);
+ if(!relationship)return res.status(403).json({error:"The athlete's Career Passport is available only while your coaching relationship is active."});
+ const row=db.prepare("SELECT passport_json AS passport,updated_at AS updatedAt FROM akiles_athlete_passports WHERE athlete_id=?").get(req.params.athleteId) as any;
+ if(!row)return res.json({passport:null,updatedAt:null});
+ res.setHeader("Cache-Control","no-store");res.json({passport:JSON.parse(row.passport),updatedAt:row.updatedAt});
 });
 
 // ------------------------------------------------------
