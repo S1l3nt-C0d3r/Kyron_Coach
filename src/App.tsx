@@ -483,7 +483,7 @@ export default function App() {
     setAppDataRetry((value) => value + 1);
   };
 
-  if (backendStatus !== "online") {
+  /*if (backendStatus !== "online") {
     return (
       <BackendDownScreen
         status={backendStatus}
@@ -491,7 +491,7 @@ export default function App() {
         onRetry={() => { setBackendStatus("checking"); setBackendError("Retrying backend connection…"); setBackendRetry((value) => value + 1); }}
       />
     );
-  }
+  }*/
 
   if (authChecking) {
     return <main className="auth-screen"><div className="auth-panel"><p className="eyebrow">KYRON COACH</p><h1>Restoring your workspace…</h1></div></main>;
