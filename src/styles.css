@@ -3712,3 +3712,210 @@ button, input, select, textarea { font-family: inherit; }
 
 /* Career Passport */
 .passport-page{display:grid;gap:22px}.passport-page .form-card{padding:24px}.passport-page .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.passport-page .form-grid label{display:grid;gap:7px;color:var(--muted,#aaa);font-size:12px}.passport-page input:not([type=checkbox]),.passport-page textarea,.passport-page select{width:100%;padding:11px;border:1px solid var(--border,#383838);border-radius:8px;background:var(--surface,#151515);color:inherit;font:inherit}.passport-page .wide{grid-column:1/-1}.passport-records{display:grid;gap:10px;margin-top:18px}.passport-page .session-card{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}.passport-page .session-card p,.passport-page .session-card small{display:block;color:var(--muted,#aaa);margin:5px 0}.passport-page .privacy-note{display:grid;gap:6px;padding:16px;border:1px solid var(--border,#383838);border-radius:10px}@media(max-width:700px){.passport-page .form-grid{grid-template-columns:1fr}}
+
+
+/* Coach Profile — isolated layout; prevents global form styles from collapsing labels. */
+.coach-profile-page {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding-bottom: 36px;
+  color: var(--arete-ivory, #f4eddd);
+}
+
+.coach-profile-page .page-head {
+  margin: 8px 0 22px;
+}
+
+.coach-profile-page .page-head h1 {
+  margin: 8px 0 10px;
+  font-size: clamp(28px, 3vw, 38px);
+  line-height: 1.15;
+}
+
+.coach-profile-page .page-head p {
+  max-width: 720px;
+  line-height: 1.6;
+}
+
+.coach-profile-page .privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 16px 18px;
+  margin: 0 0 22px;
+  border: 1px solid rgba(200,164,93,.24);
+  border-radius: 12px;
+  background: rgba(200,164,93,.07);
+}
+
+.coach-profile-page .privacy-note svg {
+  flex: 0 0 auto;
+  color: var(--kyron-gold, #c8a45d);
+}
+
+.coach-profile-page .privacy-note b,
+.coach-profile-page .privacy-note span {
+  display: block;
+}
+
+.coach-profile-page .privacy-note span {
+  margin-top: 4px;
+  line-height: 1.55;
+  color: var(--kyron-muted, #aaa59a);
+}
+
+.coach-profile-page .coach-profile-panel {
+  width: 100%;
+  max-width: none;
+  min-width: 0;
+  margin: 0 0 22px;
+  padding: clamp(18px, 2.5vw, 28px);
+  border: 1px solid var(--kyron-border, rgba(200,164,93,.28));
+  border-radius: 14px;
+  background: var(--kyron-panel, #1d1d1d);
+}
+
+.coach-profile-page .panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+
+.coach-profile-page .panel-head h3 {
+  margin: 6px 0 0;
+  font-size: 20px;
+  line-height: 1.3;
+}
+
+.coach-profile-page .coach-profile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 22px;
+  align-items: start;
+  width: 100%;
+}
+
+.coach-profile-page .coach-profile-field {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  color: var(--kyron-muted, #aaa59a);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: .025em;
+  line-height: 1.45;
+}
+
+.coach-profile-page .coach-profile-field.full {
+  grid-column: 1 / -1;
+}
+
+.coach-profile-page .coach-profile-field input,
+.coach-profile-page .coach-profile-field select,
+.coach-profile-page .coach-profile-field textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 11px 13px;
+  border: 1px solid rgba(200,164,93,.28);
+  border-radius: 8px;
+  background: #111214;
+  color: var(--kyron-ivory, #f4eddd);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+.coach-profile-page .coach-profile-field textarea {
+  min-height: 104px;
+  resize: vertical;
+}
+
+.coach-profile-page .coach-profile-field input:focus,
+.coach-profile-page .coach-profile-field select:focus,
+.coach-profile-page .coach-profile-field textarea:focus {
+  outline: 2px solid rgba(200,164,93,.24);
+  border-color: var(--kyron-gold, #c8a45d);
+}
+
+.coach-profile-page .coach-profile-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(200,164,93,.18);
+}
+
+.coach-profile-page .coach-profile-actions button,
+.coach-profile-page form > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 44px;
+  padding: 11px 18px;
+  border: 1px solid var(--kyron-gold, #c8a45d);
+  border-radius: 8px;
+  background: #c8a45d;
+  color: #111214;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+.coach-profile-page .muted {
+  line-height: 1.6;
+}
+
+.coach-profile-page .passport-record-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.coach-profile-page .passport-record {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid rgba(200,164,93,.2);
+  border-radius: 9px;
+  background: #151515;
+}
+
+.coach-profile-page .passport-record > div {
+  min-width: 0;
+}
+
+.coach-profile-page .passport-record > div span,
+.coach-profile-page .passport-record > div small {
+  display: block;
+  margin-top: 5px;
+  color: var(--kyron-muted, #aaa59a);
+  line-height: 1.45;
+}
+
+@media (max-width: 720px) {
+  .coach-profile-page .coach-profile-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .coach-profile-page .coach-profile-field.full {
+    grid-column: auto;
+  }
+
+  .coach-profile-page .passport-record {
+    grid-template-columns: 1fr auto;
+  }
+}
