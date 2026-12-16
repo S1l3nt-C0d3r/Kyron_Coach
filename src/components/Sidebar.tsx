@@ -19,7 +19,7 @@ export default function Sidebar({ page, setPage }: Props) {
     { id: "schedule", label: "Schedule", icon: "calendar" },
     { id: "training", label: "Training", icon: "sword" },
     { id: "athletes", label: "Athletes", icon: "helmet" },
-    { id: "passport", label: "Career Passport", icon: "shield" },
+    { id: "profile", label: "Coach Profile", icon: "shield" },
   ];
 
   return (
@@ -58,8 +58,8 @@ export default function Sidebar({ page, setPage }: Props) {
         <div className="coach-card">
           <div className="avatar">NS</div>
           <div>
-            <strong>Coach</strong>
-            <span>Boxing Academy</span>
+            <strong>Coach Profile</strong>
+            <span>Professional identity</span>
           </div>
         </div>
       </div>

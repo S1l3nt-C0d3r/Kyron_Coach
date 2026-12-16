@@ -246,6 +246,7 @@ db.exec(`
     experience_years INTEGER NOT NULL DEFAULT 0 CHECK(experience_years BETWEEN 0 AND 60),
     biography TEXT NOT NULL DEFAULT '',
     specialties_json TEXT NOT NULL DEFAULT '[]',
+    phone TEXT NOT NULL DEFAULT '', location TEXT NOT NULL DEFAULT '', coaching_philosophy TEXT NOT NULL DEFAULT '',
     updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
   CREATE TABLE IF NOT EXISTS coach_passport_records (
@@ -267,3 +268,12 @@ db.exec(`
     accessed_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, requester TEXT NOT NULL DEFAULT ''
   );
 `);
+
+// Additive coach profile fields for expanded registration and profile editing.
+function ensureCoachProfileColumn(column: string, definition: string) {
+  const cols = db.prepare("PRAGMA table_info(coach_passport_profiles)").all() as Array<{name:string}>;
+  if (!cols.some(c => c.name === column)) db.exec(`ALTER TABLE coach_passport_profiles ADD COLUMN ${column} ${definition}`);
+}
+ensureCoachProfileColumn("phone", "TEXT NOT NULL DEFAULT ''");
+ensureCoachProfileColumn("location", "TEXT NOT NULL DEFAULT ''");
+ensureCoachProfileColumn("coaching_philosophy", "TEXT NOT NULL DEFAULT ''");

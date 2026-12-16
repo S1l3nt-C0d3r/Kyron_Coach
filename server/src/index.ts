@@ -86,8 +86,12 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
   const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
   const email = typeof req.body?.email === "string" ? req.body.email.trim().toLowerCase() : "";
   const password = req.body?.password;
-  if (name.length < 2 || name.length > 120 || email.length > 254 || !/^\S+@\S+\.\S+$/.test(email) || typeof password !== "string" || password.length < 12 || password.length > 256) {
-    return res.status(400).json({ error: "Provide a name, valid email and password between 12 and 256 characters." });
+  const phone = typeof req.body?.phone === "string" ? req.body.phone.trim().slice(0,30) : "";
+  const discipline = typeof req.body?.discipline === "string" ? req.body.discipline.trim().slice(0,60) : "Boxing";
+  const location = typeof req.body?.location === "string" ? req.body.location.trim().slice(0,120) : "";
+  const experienceYears = Number(req.body?.experienceYears ?? 0);
+  if (name.length < 2 || name.length > 120 || email.length > 254 || !/^\S+@\S+\.\S+$/.test(email) || typeof password !== "string" || password.length < 12 || password.length > 256 || phone.length < 7 || !location || !Number.isInteger(experienceYears) || experienceYears < 0 || experienceYears > 60) {
+    return res.status(400).json({ error: "Provide a name, valid email, phone, location, experience (0–60 years) and password between 12 and 256 characters." });
   }
   try {
     let coachId = "";
@@ -97,6 +101,7 @@ app.post("/api/auth/register", authRateLimit, async (req, res) => {
       // Preserve the configured coach ID used by the current Akiles connector for the pilot owner.
       coachId = existingCount === 0 ? (process.env.KYRON_COACH_ID || "kyron-primary-coach") : newCoachId();
       db.prepare("INSERT INTO coaches(id,name,email,password_hash) VALUES(?,?,?,?)").run(coachId, name, email, passwordHash);
+      db.prepare("INSERT INTO coach_passport_profiles(coach_id,discipline,experience_years,phone,location) VALUES(?,?,?,?,?) ON CONFLICT(coach_id) DO UPDATE SET discipline=excluded.discipline,experience_years=excluded.experience_years,phone=excluded.phone,location=excluded.location").run(coachId, discipline || "Boxing", experienceYears, phone, location);
       // Preserve pre-authentication pilot data for the first coach account only.
       if (existingCount === 0) {
         for (const table of ["athletes", "coach_notes", "training_sessions", "training_camps", "workout_logs"]) {
@@ -281,15 +286,15 @@ const passportShareScopes = new Set(["profile","records"]);
 function validDateOrNull(value: unknown): string | null { return typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : null; }
 app.get("/api/passport", requireCoachAuth, (req, res) => {
   const coachId = req.coachId!;
-  const profile = db.prepare("SELECT headline, discipline, experience_years AS experienceYears, biography, specialties_json AS specialtiesJson, updated_at AS updatedAt FROM coach_passport_profiles WHERE coach_id=?").get(coachId) as any;
+  const profile = db.prepare("SELECT headline, discipline, experience_years AS experienceYears, biography, specialties_json AS specialtiesJson, phone, location, coaching_philosophy AS coachingPhilosophy, updated_at AS updatedAt FROM coach_passport_profiles WHERE coach_id=?").get(coachId) as any;
   const records = db.prepare("SELECT id,record_type AS type,title,issuer,description,issued_on AS issuedOn,evidence_url AS evidenceUrl,verification_status AS verificationStatus,created_at AS createdAt FROM coach_passport_records WHERE coach_id=? ORDER BY created_at DESC").all(coachId);
   const shares = db.prepare("SELECT id,recipient_name AS recipientName,recipient_type AS recipientType,scopes_json AS scopesJson,expires_at AS expiresAt,revoked_at AS revokedAt,created_at AS createdAt FROM coach_passport_shares WHERE coach_id=? ORDER BY created_at DESC").all(coachId).map((x:any)=>({...x,scopes:JSON.parse(x.scopesJson),scopesJson:undefined}));
-  res.json({profile: profile ? {...profile,specialties: JSON.parse(profile.specialtiesJson),specialtiesJson:undefined} : {headline:"",discipline:"",experienceYears:0,biography:"",specialties:[]},records,shares});
+  res.json({profile: profile ? {...profile,specialties: JSON.parse(profile.specialtiesJson),specialtiesJson:undefined} : {headline:"",discipline:"",experienceYears:0,biography:"",specialties:[],phone:"",location:"",coachingPhilosophy:""},records,shares});
 });
 app.put("/api/passport", requireCoachAuth, authRateLimit, (req, res) => {
-  const b=req.body||{}; const headline=String(b.headline||"").trim().slice(0,120); const discipline=String(b.discipline||"").trim().slice(0,60); const biography=String(b.biography||"").trim().slice(0,2000); const years=Number(b.experienceYears||0); const specialties=Array.isArray(b.specialties)?b.specialties.filter((x:any)=>typeof x==="string").map((x:string)=>x.trim().slice(0,60)).filter(Boolean).slice(0,12):[];
+  const b=req.body||{}; const headline=String(b.headline||"").trim().slice(0,120); const discipline=String(b.discipline||"").trim().slice(0,60); const biography=String(b.biography||"").trim().slice(0,2000); const phone=String(b.phone||"").trim().slice(0,30); const location=String(b.location||"").trim().slice(0,120); const coachingPhilosophy=String(b.coachingPhilosophy||"").trim().slice(0,1200); const years=Number(b.experienceYears||0); const specialties=Array.isArray(b.specialties)?b.specialties.filter((x:any)=>typeof x==="string").map((x:string)=>x.trim().slice(0,60)).filter(Boolean).slice(0,12):[];
   if(!Number.isInteger(years)||years<0||years>60) return res.status(400).json({error:"Experience must be between 0 and 60 years."});
-  db.prepare(`INSERT INTO coach_passport_profiles(coach_id,headline,discipline,experience_years,biography,specialties_json,updated_at) VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(coach_id) DO UPDATE SET headline=excluded.headline,discipline=excluded.discipline,experience_years=excluded.experience_years,biography=excluded.biography,specialties_json=excluded.specialties_json,updated_at=CURRENT_TIMESTAMP`).run(req.coachId,headline,discipline,years,biography,JSON.stringify(specialties));
+  db.prepare(`INSERT INTO coach_passport_profiles(coach_id,headline,discipline,experience_years,biography,specialties_json,phone,location,coaching_philosophy,updated_at) VALUES(?,?,?,?,?,?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(coach_id) DO UPDATE SET headline=excluded.headline,discipline=excluded.discipline,experience_years=excluded.experience_years,biography=excluded.biography,specialties_json=excluded.specialties_json,phone=excluded.phone,location=excluded.location,coaching_philosophy=excluded.coaching_philosophy,updated_at=CURRENT_TIMESTAMP`).run(req.coachId,headline,discipline,years,biography,JSON.stringify(specialties),phone,location,coachingPhilosophy);
   res.json({success:true});
 });
 app.post("/api/passport/records", requireCoachAuth, authRateLimit, (req, res) => {
@@ -300,6 +305,17 @@ app.post("/api/passport/records", requireCoachAuth, authRateLimit, (req, res) =>
   res.status(201).json({id,verificationStatus:"self_reported"});
 });
 app.delete("/api/passport/records/:id", requireCoachAuth, authRateLimit, (req,res)=>{const result=db.prepare("DELETE FROM coach_passport_records WHERE id=? AND coach_id=?").run(req.params.id,req.coachId); if(!result.changes)return res.status(404).json({error:"Passport record not found."});res.json({success:true});});
+
+// Areté review endpoint: only a server-side review secret can mark coach evidence verified.
+app.post("/api/admin/coach-records/:id/verify", authRateLimit, (req, res) => {
+  const expected = process.env.ARETE_REVIEW_SECRET || "";
+  const supplied = String(req.headers["x-arete-review-key"] || "");
+  const a = Buffer.from(expected); const b = Buffer.from(supplied);
+  if (!expected || a.length !== b.length || !timingSafeEqual(a, b)) return res.status(401).json({ error: "Areté review authorization required." });
+  const result = db.prepare("UPDATE coach_passport_records SET verification_status='source_verified' WHERE id=?").run(req.params.id);
+  if (!result.changes) return res.status(404).json({ error: "Coach professional record not found." });
+  res.json({ success: true, verificationStatus: "source_verified" });
+});
 app.post("/api/passport/shares", requireCoachAuth, authRateLimit, (req,res)=>{
   const b=req.body||{}; const recipientName=String(b.recipientName||"").trim().slice(0,120); const recipientType=String(b.recipientType||""); const scopes=Array.isArray(b.scopes)?[...new Set(b.scopes.filter((x:any)=>passportShareScopes.has(x)))]:[]; const days=Number(b.validDays||30);
   if(recipientName.length<2||!['arete','institute','partner','other'].includes(recipientType)||!scopes.length||!Number.isInteger(days)||days<1||days>90)return res.status(400).json({error:"Provide a recipient, valid recipient type, at least one data scope and expiry between 1 and 90 days."});

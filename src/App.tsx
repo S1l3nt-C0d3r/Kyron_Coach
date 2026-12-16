@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { Competition, Page } from "./types";
-import type { Athlete, Camp, TrainingSession, WorkoutLog } from "./types";
+import type { Competition, Page } from "./types/index";
+import type { Athlete, Camp, TrainingSession, WorkoutLog } from "./types/index";
 import { usePersistentState } from "./hooks/UsePersistentState";
 import Sidebar from "./components/Sidebar";
 import Dashboard from "./pages/Dashboard";
@@ -9,7 +9,7 @@ import TrainingPage from "./pages/TrainingPage";
 import SchedulePage from "./pages/SchedulePage";
 import CampsPage from "./pages/CampsPage";
 import CompetitionsPage from "./pages/CompetitionsPage";
-import CareerPassport from "./pages/CareerPassport";
+import CoachProfile from "./pages/CoachProfile";
 import BackendDownScreen from "./components/BackendDownScreen";
 import AuthScreen from "./components/AuthScreen";
 import { apiFetch, apiUrl, type AuthResponse, type CoachSummary } from "./lib/api";
@@ -579,7 +579,7 @@ export default function App() {
           />
         )}
 
-        {page === "passport" && <CareerPassport />}
+        {page === "profile" && <CoachProfile coach={coach} />}
 
         {page === "camps" && (
           <CampsPage

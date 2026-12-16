@@ -9,7 +9,7 @@ type AthletePassportSnapshot = {
   athleteName?: string;
   profile?: { headline?: string; careerGoal?: string; biography?: string; pathways?: string[] };
   roadmap?: { goal?: string | null; startCheckpoint?: string | null; progress?: Record<string, string> };
-  records?: Array<{ id: string; type: string; title: string; issuer?: string; description?: string; verificationStatus?: string; issuedOn?: string | null }>;
+  records?: Array<{ id: string; type: string; title: string; issuer?: string; description?: string; issuedOn?: string | null }>;
 };
 
 const passportGoalLabels: Record<string, string> = {
@@ -112,10 +112,10 @@ export default function AthletesPage({
         const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:4000";
         const response = await apiFetch(`${apiUrl}/api/integrations/athletes/${encodeURIComponent(selectedAthleteId)}/passport`);
         const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || "Could not load athlete Career Passport.");
+        if (!response.ok) throw new Error(payload.error || "Could not load athlete Your Career.");
         if (!cancelled) setAthletePassport(payload.passport || null);
       } catch (error) {
-        if (!cancelled) setPassportError(error instanceof Error ? error.message : "Career Passport is not available.");
+        if (!cancelled) setPassportError(error instanceof Error ? error.message : "Your Career is not available.");
       } finally {
         if (!cancelled) setPassportLoading(false);
       }
@@ -439,17 +439,17 @@ export default function AthletesPage({
           <div className="section-header">
             <div>
               <p className="eyebrow">ATHLETE DEVELOPMENT / CAREER PASSPORT</p>
-              <h2>Career Passport</h2>
+              <h2>Your Career</h2>
               <p className="muted">The athlete's selected destination, roadmap progress and career records.</p>
             </div>
             <span className="status upcoming">ACTIVE RELATIONSHIP ONLY</span>
           </div>
           {passportLoading ? (
-            <div className="empty-state">Loading Career Passport…</div>
+            <div className="empty-state">Loading Your Career…</div>
           ) : passportError ? (
             <div className="empty-state" role="status">{passportError}{" "}<button className="secondary-button" onClick={() => setPassportRefresh((value) => value + 1)}>Refresh Passport</button></div>
           ) : !athletePassport || (!athletePassport.roadmap?.goal && !athletePassport.profile?.headline && !athletePassport.profile?.careerGoal && !athletePassport.profile?.biography && !(athletePassport.records?.length)) ? (
-            <div className="empty-state">The athlete has not created a Career Passport yet.</div>
+            <div className="empty-state">The athlete has not created a Your Career yet.</div>
           ) : (
             <>
               <div className="form-card">
@@ -478,7 +478,7 @@ export default function AthletesPage({
                 {athletePassport.records?.length ? athletePassport.records.map((record) => (
                   <article className="passport-record" key={record.id}>
                     <div><b>{record.title}</b><span>{record.type} · {record.issuer || "No issuer listed"}</span>{record.description && <small>{record.description}</small>}</div>
-                    <span className="record-status">{(record.verificationStatus || "self_reported").replace("/_/g", " ")}</span>
+                    
                   </article>
                 )) : <p className="muted">No career records have been added yet.</p>}
               </div>
