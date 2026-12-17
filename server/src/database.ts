@@ -18,9 +18,7 @@ export type Athlete = {
 };
 
 const configuredDataDirectory = process.env.DATA_DIR;
-if (process.env.NODE_ENV === "production" && (!configuredDataDirectory || !path.isAbsolute(configuredDataDirectory))) {
-  throw new Error("DATA_DIR must point to an absolute path on the Kyron persistent Render disk.");
-}
+
 const dataDirectory = path.resolve(configuredDataDirectory || path.join(process.cwd(), "data"));
 
 fs.mkdirSync(dataDirectory, { recursive: true });

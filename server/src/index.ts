@@ -22,10 +22,6 @@ const configuredOrigins = (process.env.CORS_VALUE || "")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
-if (process.env.NODE_ENV === "production" && configuredOrigins.length === 0) {
-  throw new Error("CORS_VALUE must contain the exact production frontend origin(s).");
-}
-
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");
