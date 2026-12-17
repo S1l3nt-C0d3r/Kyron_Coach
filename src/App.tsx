@@ -180,6 +180,21 @@ export default function App() {
     return savedAthlete;
   };
 
+  const inviteAthlete = async (athlete: Athlete, email: string, message = ""): Promise<void> => {
+    const response = await apiFetch(`${API_URL}/api/integrations/onboarding-invitations`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        athleteId: athlete.id,
+        athleteName: athlete.name,
+        athleteEmail: email,
+        message,
+      }),
+    });
+    const payload = await response.json().catch(() => ({})) as { error?: string };
+    if (!response.ok) throw new Error(payload.error || `Could not send invitation (${response.status}).`);
+  };
+
   const updateAthleteStats = async (
     id: string,
     stats: { power: number; speed: number; endurance: number },
@@ -557,6 +572,7 @@ export default function App() {
             athleteError={athleteError}
             onRetryLoadAthletes={loadAthletes}
             onAddAthlete={addAthlete}
+            onInviteAthlete={inviteAthlete}
             onUpdateAthlete={updateAthleteStats}
             onDeleteAthlete={deleteAthlete}
             workoutLogs={workoutLogs}

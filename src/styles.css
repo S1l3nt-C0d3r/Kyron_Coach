@@ -3919,3 +3919,175 @@ button, input, select, textarea { font-family: inherit; }
     grid-template-columns: 1fr auto;
   }
 }
+
+
+/* Athlete "Your Career" panel — explicit styles for the nested roadmap UI. */
+.athlete-career-passport {
+  display: grid;
+  gap: 18px;
+  background: #fff;
+  border: 1px solid #e7e4dc;
+  border-radius: 8px;
+  padding: 22px;
+  box-shadow: 0 5px 18px rgba(25, 22, 15, .035);
+}
+.athlete-career-passport > .section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #eeeae1;
+}
+.athlete-career-passport > .section-header h2 {
+  margin: 5px 0;
+  font: 600 24px/1.2 var(--serif, Georgia, serif);
+  color: #181914;
+}
+.athlete-career-passport .form-card {
+  margin: 0;
+  padding: 20px 22px;
+  border: 1px solid #e8e2d3;
+  border-left: 3px solid #b99a55;
+  border-radius: 7px;
+  background: #fbfaf7;
+}
+.athlete-career-passport .form-card h3 {
+  margin: 7px 0 10px;
+  font-size: 20px;
+  color: #1c1d18;
+}
+.career-roadmap-panel, .career-records-panel {
+  min-width: 0;
+  padding: 18px 20px;
+  border: 1px solid #e9e6de;
+  border-radius: 7px;
+  background: #fff;
+}
+.career-panel-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 13px;
+}
+.career-panel-heading h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  color: #24251f;
+}
+.career-count {
+  flex: 0 0 auto;
+  border-radius: 30px;
+  padding: 6px 10px;
+  background: #f4f1e8;
+  color: #806a37;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+.career-checkpoint {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid #f0eee8;
+}
+.career-step-marker {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #ded9cb;
+  border-radius: 50%;
+  color: #77766e;
+  background: #faf9f6;
+  font-size: 11px;
+  font-weight: 700;
+}
+.career-step-marker.is-complete {
+  color: #fff;
+  background: #687b59;
+  border-color: #687b59;
+}
+.career-step-marker.is-current {
+  color: #806a37;
+  background: #f8f1df;
+  border: 2px solid #b99a55;
+}
+.career-step-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.career-step-copy b {
+  color: #292a24;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.career-step-copy span {
+  color: #898980;
+  font-size: 10px;
+}
+.career-step-status {
+  border-radius: 4px;
+  padding: 5px 8px;
+  background: #f3f2ee;
+  color: #777970;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  white-space: nowrap;
+}
+.career-step-status.in_progress {
+  background: #fbf2df;
+  color: #8b6d2f;
+}
+.career-step-status.completed {
+  background: #edf3e9;
+  color: #557048;
+}
+.career-record-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid #f0eee8;
+}
+.career-record-icon {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  color: #967c42;
+  background: #f7f3e9;
+}
+.career-record-card > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.career-record-card b {
+  color: #292a24;
+  font-size: 13px;
+}
+.career-record-card span:not(.career-record-icon) {
+  color: #85857d;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+.career-record-card small {
+  color: #62635c;
+  font-size: 11px;
+  line-height: 1.5;
+}
+@media (max-width: 700px) {
+  .athlete-career-passport { padding: 15px; }
+  .career-roadmap-panel, .career-records-panel { padding: 14px; }
+  .career-checkpoint { grid-template-columns: 28px minmax(0, 1fr); }
+  .career-step-status { grid-column: 2; justify-self: start; }
+}

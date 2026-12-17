@@ -18,6 +18,9 @@ export type Athlete = {
 };
 
 const configuredDataDirectory = process.env.DATA_DIR;
+if (process.env.NODE_ENV === "production" && (!configuredDataDirectory || !path.isAbsolute(configuredDataDirectory))) {
+  throw new Error("DATA_DIR must point to an absolute path on the Kyron persistent Render disk.");
+}
 const dataDirectory = path.resolve(configuredDataDirectory || path.join(process.cwd(), "data"));
 
 fs.mkdirSync(dataDirectory, { recursive: true });
@@ -142,7 +145,7 @@ db.exec(`
     ON workout_logs(athlete_id, log_date DESC);
 
   CREATE TABLE IF NOT EXISTS akiles_onboarding_invitations (
-    id TEXT PRIMARY KEY, athlete_name TEXT NOT NULL, athlete_email TEXT NOT NULL,
+    id TEXT PRIMARY KEY, athlete_id TEXT, athlete_name TEXT NOT NULL, athlete_email TEXT NOT NULL,
     coach_id TEXT NOT NULL, coach_name TEXT NOT NULL, message TEXT NOT NULL DEFAULT '',
     status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','accepted','declined','superseded')),
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, responded_at TEXT
@@ -150,7 +153,7 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_akiles_invites_email ON akiles_onboarding_invitations(athlete_email,status);
   CREATE TABLE IF NOT EXISTS akiles_relationships (
     id TEXT PRIMARY KEY, invitation_id TEXT NOT NULL UNIQUE REFERENCES akiles_onboarding_invitations(id),
-    athlete_email TEXT NOT NULL, athlete_name TEXT NOT NULL, coach_id TEXT NOT NULL, coach_name TEXT NOT NULL,
+    athlete_id TEXT, athlete_email TEXT NOT NULL, athlete_name TEXT NOT NULL, coach_id TEXT NOT NULL, coach_name TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'active', created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
   );
   CREATE INDEX IF NOT EXISTS idx_akiles_relationship_email ON akiles_relationships(athlete_email,status);
@@ -209,14 +212,14 @@ ensureColumn("athletes", "updatedAt", "TEXT");
 // Link each Akiles account to the exact Kyron athlete record.
 ensureColumn("akiles_onboarding_invitations", "athlete_id", "TEXT");
 ensureColumn("akiles_relationships", "athlete_id", "TEXT");
+db.exec(`UPDATE akiles_onboarding_invitations
+SET athlete_id = (SELECT a.athlete_id FROM akiles_relationships a WHERE a.invitation_id = akiles_onboarding_invitations.id)
+WHERE athlete_id IS NULL AND EXISTS (SELECT 1 FROM akiles_relationships a WHERE a.invitation_id = akiles_onboarding_invitations.id);
+UPDATE akiles_relationships
+SET athlete_id = (SELECT i.athlete_id FROM akiles_onboarding_invitations i WHERE i.id = akiles_relationships.invitation_id)
+WHERE athlete_id IS NULL AND EXISTS (SELECT 1 FROM akiles_onboarding_invitations i WHERE i.id = akiles_relationships.invitation_id);`);
 
 // Store the Kyron athlete ID against every workout received from Akiles.
-ensureColumn("akiles_shared_workouts", "athlete_id", "TEXT");
-
-// Link Akiles invitations, relationships and shared workouts
-// to the corresponding Kyron athlete record.
-ensureColumn("akiles_onboarding_invitations", "athlete_id", "TEXT");
-ensureColumn("akiles_relationships", "athlete_id", "TEXT");
 ensureColumn("akiles_shared_workouts", "athlete_id", "TEXT");
 
 // Backfill relationships created before athlete_id was added.

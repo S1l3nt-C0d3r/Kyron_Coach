@@ -12,6 +12,32 @@ db.exec(`CREATE TABLE IF NOT EXISTS akiles_athlete_passports (
  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );`);
 const integrationKey = process.env.AKILES_INTEGRATION_KEY || "";
+const resendApiKey = process.env.RESEND_API_KEY || "";
+const emailFrom = process.env.EMAIL_FROM || "";
+const akilesAppUrl = (process.env.AKILES_APP_URL || "https://akiles-athlete.vercel.app").replace(/\/$/, "");
+
+async function sendAthleteInvitationEmail(input: { to: string; athleteName: string; coachName: string; message: string }) {
+  if (!resendApiKey || !emailFrom) {
+    throw new Error("Invitation email is not configured. Set RESEND_API_KEY and EMAIL_FROM on the Kyron backend.");
+  }
+  const safe = (value: string) => value.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]!));
+  const note = input.message ? `<p>${safe(input.message)}</p>` : "";
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      from: emailFrom,
+      to: [input.to],
+      subject: `${input.coachName} invited you to connect on Akiles`,
+      html: `<div style="font-family:Arial,sans-serif;line-height:1.6;color:#222"><h2>You're invited to connect with your coach</h2><p>Hello ${safe(input.athleteName)},</p><p>${safe(input.coachName)} has invited you to connect through Kyron Coach and Akiles Athlete.</p>${note}<p>Sign in to Akiles with this email address and open <b>Onboarding</b> to accept the invitation.</p><p><a href="${akilesAppUrl}">Open Akiles Athlete</a></p><p>If you weren't expecting this invitation, you can ignore this email.</p></div>`,
+    }),
+  });
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    throw new Error(`Invitation email could not be delivered (${response.status}): ${detail.slice(0, 300)}`);
+  }
+}
+
 
 function requireIntegrationKey(req: Request, res: Response, next: () => void) {
 	const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
@@ -65,7 +91,7 @@ router.get("/coaches", requireIntegrationKey, (_req, res) => {
 // ONBOARDING INVITATIONS
 // ------------------------------------------------------
 
-router.post("/onboarding-invitations", requireCoachAuth, (req, res) => {
+router.post("/onboarding-invitations", requireCoachAuth, async (req, res) => {
 	const { athleteId, athleteName, athleteEmail, message } = req.body || {};
 
 	const coachId = req.coachId!;
@@ -97,36 +123,44 @@ router.post("/onboarding-invitations", requireCoachAuth, (req, res) => {
 
 	const email = athleteEmail.trim().toLowerCase();
 
-	const existing = db
-		.prepare(
-			`SELECT id FROM akiles_onboarding_invitations
-       WHERE lower(athlete_email) = ?
-       AND status IN ('pending', 'accepted')`,
-		)
-		.get(email);
+  const existing = db.prepare(
+    `SELECT id, coach_id AS coachId, status FROM akiles_onboarding_invitations
+     WHERE lower(athlete_email) = ? AND status IN ('pending', 'accepted')
+     ORDER BY created_at DESC LIMIT 1`,
+  ).get(email) as { id: string; coachId: string; status: string } | undefined;
 
-	if (existing) {
-		return res.status(409).json({
-			error:
-				"This athlete already has a pending or active Kyron onboarding invitation.",
-		});
-	}
+  if (existing?.status === "accepted") {
+    return res.status(409).json({ error: "This athlete already has an active Kyron relationship." });
+  }
+  if (existing?.status === "pending" && existing.coachId !== coachId) {
+    return res.status(409).json({ error: "This athlete already has a pending invitation from another coach." });
+  }
 
-	const id = randomUUID();
+  const id = existing?.id || randomUUID();
+  const invitationMessage = String(message || "").slice(0, 1000);
+  if (existing) {
+    db.prepare(`UPDATE akiles_onboarding_invitations
+      SET athlete_id = ?, athlete_name = ?, coach_name = ?, message = ?
+      WHERE id = ? AND coach_id = ? AND status = 'pending'`)
+      .run(athlete.id, athlete.name, coachName.trim(), invitationMessage, id, coachId);
+  } else {
+    db.prepare(
+      `INSERT INTO akiles_onboarding_invitations
+       (id, athlete_id, athlete_name, athlete_email, coach_id, coach_name, message, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
+    ).run(id, athlete.id, athlete.name, email, coachId, coachName.trim(), invitationMessage);
+  }
 
-	db.prepare(
-		`INSERT INTO akiles_onboarding_invitations
-      (id, athlete_id, athlete_name, athlete_email, coach_id, coach_name, message, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
-	).run(
-		id,
-		athlete.id,
-		athlete.name,
-		email,
-		coachId,
-		coachName.trim(),
-		String(message || "").slice(0, 1000),
-	);
+  try {
+    await sendAthleteInvitationEmail({
+      to: email,
+      athleteName: athlete.name,
+      coachName: coachName.trim(),
+      message: String(message || "").slice(0, 1000),
+    });
+  } catch (error) {
+    return res.status(502).json({ error: error instanceof Error ? error.message : "Could not send invitation email." });
+  }
 
 	res.status(201).json({
 		invitation: {
