@@ -18,7 +18,9 @@ export type Athlete = {
 };
 
 const configuredDataDirectory = process.env.DATA_DIR;
-
+if (process.env.NODE_ENV === "production" && (!configuredDataDirectory || !path.isAbsolute(configuredDataDirectory))) {
+  throw new Error("DATA_DIR must point to an absolute path on the Kyron persistent Render disk.");
+}
 const dataDirectory = path.resolve(configuredDataDirectory || path.join(process.cwd(), "data"));
 
 fs.mkdirSync(dataDirectory, { recursive: true });
@@ -209,6 +211,12 @@ ensureColumn("athletes", "createdAt", "TEXT");
 ensureColumn("athletes", "updatedAt", "TEXT");
 // Link each Akiles account to the exact Kyron athlete record.
 ensureColumn("akiles_onboarding_invitations", "athlete_id", "TEXT");
+ensureColumn("akiles_onboarding_invitations", "athlete_age", "INTEGER");
+ensureColumn("akiles_onboarding_invitations", "athlete_weight_class", "TEXT NOT NULL DEFAULT '60 kg'");
+ensureColumn("akiles_onboarding_invitations", "athlete_category", "TEXT NOT NULL DEFAULT 'Elite'");
+ensureColumn("akiles_onboarding_invitations", "initial_power", "REAL NOT NULL DEFAULT 5");
+ensureColumn("akiles_onboarding_invitations", "initial_speed", "REAL NOT NULL DEFAULT 5");
+ensureColumn("akiles_onboarding_invitations", "initial_endurance", "REAL NOT NULL DEFAULT 5");
 ensureColumn("akiles_relationships", "athlete_id", "TEXT");
 db.exec(`UPDATE akiles_onboarding_invitations
 SET athlete_id = (SELECT a.athlete_id FROM akiles_relationships a WHERE a.invitation_id = akiles_onboarding_invitations.id)

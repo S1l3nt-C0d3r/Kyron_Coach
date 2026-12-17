@@ -7,6 +7,7 @@ import { apiFetch } from "../lib/api";
 
 type AthletePassportSnapshot = {
   athleteName?: string;
+  athleteProfile?: { name?: string; email?: string; discipline?: string; weightClass?: string; location?: string; bio?: string };
   profile?: { headline?: string; careerGoal?: string; biography?: string; pathways?: string[] };
   roadmap?: { goal?: string | null; startCheckpoint?: string | null; progress?: Record<string, string> };
   records?: Array<{ id: string; type: string; title: string; issuer?: string; description?: string; issuedOn?: string | null }>;
@@ -37,8 +38,8 @@ type Props = {
   loadingAthletes: boolean;
   athleteError: string;
   onRetryLoadAthletes: () => void;
-  onAddAthlete: (athlete: Omit<Athlete, "id">) => Promise<Athlete>;
-  onInviteAthlete: (athlete: Athlete, email: string, message?: string) => Promise<void>;
+  onInviteAthlete: (details: { name: string; age: number; weightClass: string; category: string; power: number; speed: number; endurance: number }, email: string, message?: string) => Promise<void>;
+  invitationStatuses?: Array<{id:string;athleteName:string;athleteEmail:string;status:string;createdAt:string;respondedAt?:string|null}>;
   onDeleteAthlete: (id: string) => Promise<void>;
   onUpdateAthlete?: (
     id: string,
@@ -57,8 +58,8 @@ export default function AthletesPage({
   loadingAthletes,
   athleteError,
   onRetryLoadAthletes,
-  onAddAthlete,
   onInviteAthlete,
+  invitationStatuses = [],
   onDeleteAthlete,
   onUpdateAthlete,
   workoutLogs,
@@ -144,39 +145,21 @@ export default function AthletesPage({
 
     setSaving(true);
     setFormError("");
-    let createdAthlete: Athlete | null = null;
-
     try {
-      const savedAthlete = await onAddAthlete({
+      await onInviteAthlete({
         name: name.trim(),
         age: Number(age),
         weightClass,
         category,
-        status: "Active",
         power: Number(power),
         speed: Number(speed),
         endurance: Number(endurance),
-      });
-      createdAthlete = savedAthlete;
-      await onInviteAthlete(savedAthlete, email.trim().toLowerCase(), inviteMessage.trim());
-
-      setName("");
-      setAge("");
-      setEmail("");
-      setInviteMessage("");
-      setPower("5");
-      setSpeed("5");
-      setEndurance("5");
-      setShowForm(false);
+      }, email.trim().toLowerCase(), inviteMessage.trim());
+      setName(""); setAge(""); setEmail(""); setInviteMessage("");
+      setPower("5"); setSpeed("5"); setEndurance("5"); setShowForm(false);
+      setFormError("Invitation sent. The athlete will appear in your roster after accepting.");
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Could not save athlete.";
-      if (createdAthlete) {
-        setShowForm(false);
-        onSelectAthlete(createdAthlete.id);
-        setFormError(`Athlete profile was created, but the invitation was not sent: ${message}`);
-      } else {
-        setFormError(message);
-      }
+      setFormError(error instanceof Error ? error.message : "Could not send invitation.");
     } finally {
       setSaving(false);
     }
@@ -303,8 +286,19 @@ export default function AthletesPage({
                 const athleteEmail = window.prompt(`Enter ${selectedAthlete.name}'s Akiles account email:`);
                 if (!athleteEmail) return;
                 try {
-                  await onInviteAthlete(selectedAthlete, athleteEmail.trim().toLowerCase(), "Your coach has invited you to connect on Akiles.");
-                  window.alert(`Invitation sent to ${athleteEmail}.`);
+                  await onInviteAthlete(
+										{
+											name: selectedAthlete.name,
+											age: selectedAthlete.age,
+											weightClass: selectedAthlete.weightClass,
+											category: selectedAthlete.category,
+											power: selectedAthlete.power ?? 5,
+											speed: selectedAthlete.speed ?? 5,
+											endurance: selectedAthlete.endurance ?? 5,
+										},
+										athleteEmail.trim().toLowerCase(),
+										"Your coach has invited you to connect.",
+									);
                 } catch (error) {
                   window.alert(error instanceof Error ? error.message : "Could not send invitation.");
                 }
@@ -452,6 +446,19 @@ export default function AthletesPage({
             <div className="empty-state">The athlete has not created a Your Career yet.</div>
           ) : (
             <>
+              {athletePassport.athleteProfile && (
+                <div className="form-card">
+                  <p className="eyebrow">ATHLETE PROFILE SHARED FROM AKILES</p>
+                  <h3>{athletePassport.athleteProfile.name || athletePassport.athleteName || selectedAthlete?.name}</h3>
+                  <div className="profile-detail-grid">
+                    {athletePassport.athleteProfile.email && <span><b>Email</b>{athletePassport.athleteProfile.email}</span>}
+                    {athletePassport.athleteProfile.discipline && <span><b>Discipline</b>{athletePassport.athleteProfile.discipline}</span>}
+                    {athletePassport.athleteProfile.weightClass && <span><b>Weight class</b>{athletePassport.athleteProfile.weightClass}</span>}
+                    {athletePassport.athleteProfile.location && <span><b>Training location</b>{athletePassport.athleteProfile.location}</span>}
+                    {athletePassport.athleteProfile.bio && <span className="wide"><b>Athlete bio</b>{athletePassport.athleteProfile.bio}</span>}
+                  </div>
+                </div>
+              )}
               <div className="form-card">
                 <p className="eyebrow">CURRENT DESTINATION</p>
                 <h3>{passportGoalLabels[athletePassport.roadmap?.goal || ""] || "No roadmap selected"}</h3>
@@ -636,10 +643,24 @@ export default function AthletesPage({
                 ![power, speed, endurance].every(validScore)
               }
             >
-              {saving ? "Creating & sending invite…" : "Add athlete & send invitation"}
+              {saving ? "Sending invitation…" : "Send invitation"}
             </button>
           </div>
         </div>
+      )}
+
+      {invitationStatuses.length > 0 && (
+        <section className="section" style={{marginBottom:20}}>
+          <div className="section-header"><div><h2>Invitation activity</h2><p className="muted">Athletes are added to your roster only after accepting.</p></div></div>
+          <div className="session-list">
+            {invitationStatuses.slice(0,8).map(inv => (
+              <article className="form-card" key={inv.id} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:16}}>
+                <div><b>{inv.athleteName}</b><p className="muted">{inv.athleteEmail}</p><small className="muted">{inv.respondedAt ? `Responded ${new Date(inv.respondedAt).toLocaleString()}` : `Sent ${new Date(inv.createdAt).toLocaleString()}`}</small></div>
+                <span className={`status ${inv.status === "accepted" ? "completed" : inv.status === "pending" ? "upcoming" : "cancelled"}`}>{inv.status === "accepted" ? "ACCEPTED" : inv.status.toUpperCase()}</span>
+              </article>
+            ))}
+          </div>
+        </section>
       )}
 
       {athleteError && (

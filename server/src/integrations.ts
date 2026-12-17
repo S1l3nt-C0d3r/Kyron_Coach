@@ -39,6 +39,17 @@ async function sendAthleteInvitationEmail(input: { to: string; athleteName: stri
 }
 
 
+async function sendCoachAcceptanceEmail(input: {to:string;coachName:string;athleteName:string;athleteEmail:string}) {
+  if (!resendApiKey || !emailFrom || !input.to) return;
+  const response=await fetch("https://api.resend.com/emails",{
+    method:"POST",headers:{Authorization:`Bearer ${resendApiKey}`,"Content-Type":"application/json"},
+    body:JSON.stringify({from:emailFrom,to:[input.to],subject:`${input.athleteName} accepted your Akiles invitation`,
+      html:`<div style="font-family:Arial,sans-serif;line-height:1.6;color:#222"><h2>Invitation accepted</h2><p>Hello ${input.coachName},</p><p><b>${input.athleteName}</b> (${input.athleteEmail}) accepted your coaching invitation.</p><p>The athlete has now been added to your Kyron roster. Their shared Akiles career and training information is available through the active relationship.</p></div>`})
+  });
+  if(!response.ok) throw new Error(`Coach acceptance email failed (${response.status}).`);
+}
+
+
 function requireIntegrationKey(req: Request, res: Response, next: () => void) {
 	const supplied = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
 
@@ -63,28 +74,30 @@ function requireIntegrationKey(req: Request, res: Response, next: () => void) {
 // ------------------------------------------------------
 
 router.get("/coaches", requireIntegrationKey, (_req, res) => {
-	const coachId = process.env.KYRON_COACH_ID || "kyron-primary-coach";
-	const primaryCoach = db.prepare("SELECT name, email FROM coaches WHERE id = ? AND status = 'active'")
-		.get(coachId) as { name: string; email: string } | undefined;
-	const profile = {
-		id: coachId,
-		name: process.env.KYRON_COACH_NAME || primaryCoach?.name || "",
-		discipline: process.env.KYRON_COACH_DISCIPLINE || "Boxing",
-		location: process.env.KYRON_COACH_LOCATION || "",
-		experience: Number(process.env.KYRON_COACH_EXPERIENCE || 0),
-		bio: process.env.KYRON_COACH_BIO || "",
-		specialties: process.env.KYRON_COACH_SPECIALTIES || "",
-		mode: process.env.KYRON_COACH_MODE || "Hybrid",
-		verified: process.env.KYRON_COACH_VERIFIED === "true",
-		rate: Number(process.env.KYRON_COACH_RATE || 0),
-		phone: process.env.KYRON_COACH_PHONE || "",
-		email: process.env.KYRON_COACH_EMAIL || primaryCoach?.email || "",
-		website: process.env.KYRON_COACH_WEBSITE || "",
-	};
-
-	res.json({
-		coaches: profile.name && profile.verified ? [profile] : [],
-	});
+  const coaches = db.prepare(`
+    SELECT c.id, c.name, c.email,
+      COALESCE(NULLIF(p.discipline,''),'Combat Sports') AS discipline,
+      COALESCE(p.location,'') AS location,
+      COALESCE(p.experience_years,0) AS experience,
+      COALESCE(p.biography,'') AS bio,
+      COALESCE(p.specialties_json,'[]') AS specialtiesJson,
+      COALESCE(p.headline,'') AS headline, COALESCE(p.phone,'') AS phone,
+      CASE WHEN EXISTS (
+        SELECT 1 FROM coach_passport_records r WHERE r.coach_id=c.id
+        AND r.verification_status IN ('source_verified','institute_verified')
+      ) THEN 1 ELSE 0 END AS verified
+    FROM coaches c
+    LEFT JOIN coach_passport_profiles p ON p.coach_id=c.id
+    WHERE c.status='active'
+    ORDER BY c.name COLLATE NOCASE
+  `).all() as any[];
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.json({ coaches: coaches.map(c => ({
+    id:c.id, name:c.name, email:c.email, discipline:c.discipline, location:c.location,
+    experience:c.experience, bio:c.bio, headline:c.headline,
+    specialties: (()=>{try{return (JSON.parse(c.specialtiesJson)||[]).join(', ')}catch{return ''}})(),
+    phone:c.phone, verified:Boolean(c.verified), source:"kyron"
+  })) });
 });
 
 // ------------------------------------------------------
@@ -92,87 +105,37 @@ router.get("/coaches", requireIntegrationKey, (_req, res) => {
 // ------------------------------------------------------
 
 router.post("/onboarding-invitations", requireCoachAuth, async (req, res) => {
-	const { athleteId, athleteName, athleteEmail, message } = req.body || {};
-
-	const coachId = req.coachId!;
-	const coach = db.prepare("SELECT name FROM coaches WHERE id = ?").get(coachId) as {name:string};
-	const coachName = coach.name;
-
-	if (
-		typeof athleteId !== "string" ||
-		!athleteId.trim() ||
-		typeof athleteName !== "string" ||
-		athleteName.trim().length < 2 ||
-		typeof athleteEmail !== "string" ||
-		!/^\S+@\S+\.\S+$/.test(athleteEmail.trim()) ||
-		!coachId.trim() ||
-		!coachName.trim()
-	) {
-		return res.status(400).json({
-			error: "A valid athlete ID, name, email and coach profile are required.",
-		});
-	}
-
-	const athlete = db
-		.prepare("SELECT id, name FROM athletes WHERE id = ? AND owner_id = ?")
-		.get(athleteId.trim(), coachId) as { id: string; name: string } | undefined;
-
-	if (!athlete) {
-		return res.status(404).json({ error: "Kyron athlete was not found." });
-	}
-
-	const email = athleteEmail.trim().toLowerCase();
-
-  const existing = db.prepare(
-    `SELECT id, coach_id AS coachId, status FROM akiles_onboarding_invitations
-     WHERE lower(athlete_email) = ? AND status IN ('pending', 'accepted')
-     ORDER BY created_at DESC LIMIT 1`,
-  ).get(email) as { id: string; coachId: string; status: string } | undefined;
-
-  if (existing?.status === "accepted") {
-    return res.status(409).json({ error: "This athlete already has an active Kyron relationship." });
+  const { athleteName, athleteEmail, age, weightClass, category, power, speed, endurance, message } = req.body || {};
+  const coachId=req.coachId!;
+  const coach=db.prepare("SELECT name,email FROM coaches WHERE id=? AND status='active'").get(coachId) as {name:string;email:string}|undefined;
+  const email=typeof athleteEmail === "string" ? athleteEmail.trim().toLowerCase() : "";
+  const score=(v:unknown)=>Number.isFinite(Number(v))&&Number(v)>=0&&Number(v)<=10?Number(v):5;
+  if(!coach || typeof athleteName!=="string" || athleteName.trim().length<2 || !/^\S+@\S+\.\S+$/.test(email) || !Number.isInteger(Number(age)) || Number(age)<1) {
+    return res.status(400).json({error:"Provide athlete name, valid email and age."});
   }
-  if (existing?.status === "pending" && existing.coachId !== coachId) {
-    return res.status(409).json({ error: "This athlete already has a pending invitation from another coach." });
-  }
-
-  const id = existing?.id || randomUUID();
-  const invitationMessage = String(message || "").slice(0, 1000);
-  if (existing) {
-    db.prepare(`UPDATE akiles_onboarding_invitations
-      SET athlete_id = ?, athlete_name = ?, coach_name = ?, message = ?
-      WHERE id = ? AND coach_id = ? AND status = 'pending'`)
-      .run(athlete.id, athlete.name, coachName.trim(), invitationMessage, id, coachId);
+  const existing=db.prepare(`SELECT id,coach_id AS coachId,status FROM akiles_onboarding_invitations WHERE lower(athlete_email)=? AND status='pending' ORDER BY created_at DESC LIMIT 1`).get(email) as any;
+  const activeRelationship=db.prepare("SELECT id FROM akiles_relationships WHERE lower(athlete_email)=? AND status='active' LIMIT 1").get(email);
+  if(activeRelationship) return res.status(409).json({error:"This athlete already has an active Kyron relationship."});
+  if(existing?.status==='pending' && existing.coachId!==coachId) return res.status(409).json({error:"This athlete already has a pending invitation from another coach."});
+  const id=existing?.id||randomUUID();
+  const note=String(message||'').slice(0,1000);
+  if(existing) {
+    db.prepare(`UPDATE akiles_onboarding_invitations SET athlete_id=NULL,athlete_name=?,athlete_age=?,athlete_weight_class=?,athlete_category=?,initial_power=?,initial_speed=?,initial_endurance=?,coach_name=?,message=? WHERE id=? AND coach_id=? AND status='pending'`)
+      .run(athleteName.trim(),Number(age),String(weightClass||'60 kg').slice(0,40),String(category||'Elite').slice(0,40),score(power),score(speed),score(endurance),coach.name,note,id,coachId);
   } else {
-    db.prepare(
-      `INSERT INTO akiles_onboarding_invitations
-       (id, athlete_id, athlete_name, athlete_email, coach_id, coach_name, message, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending')`,
-    ).run(id, athlete.id, athlete.name, email, coachId, coachName.trim(), invitationMessage);
+    db.prepare(`INSERT INTO akiles_onboarding_invitations (id,athlete_id,athlete_name,athlete_email,athlete_age,athlete_weight_class,athlete_category,initial_power,initial_speed,initial_endurance,coach_id,coach_name,message,status) VALUES (?,NULL,?,?,?,?,?,?,?,?,?,?,?,'pending')`)
+      .run(id,athleteName.trim(),email,Number(age),String(weightClass||'60 kg').slice(0,40),String(category||'Elite').slice(0,40),score(power),score(speed),score(endurance),coachId,coach.name,note);
   }
+  try { await sendAthleteInvitationEmail({to:email,athleteName:athleteName.trim(),coachName:coach.name,message:note}); }
+  catch(error) { return res.status(502).json({error:error instanceof Error?error.message:"Could not send invitation email."}); }
+  res.status(201).json({invitation:{id,athleteName:athleteName.trim(),athleteEmail:email,coachId,coachName:coach.name,status:'pending'},message:'Invitation sent. The athlete will appear in your roster after accepting.'});
+});
 
-  try {
-    await sendAthleteInvitationEmail({
-      to: email,
-      athleteName: athlete.name,
-      coachName: coachName.trim(),
-      message: String(message || "").slice(0, 1000),
-    });
-  } catch (error) {
-    return res.status(502).json({ error: error instanceof Error ? error.message : "Could not send invitation email." });
-  }
-
-	res.status(201).json({
-		invitation: {
-			id,
-			athleteId: athlete.id,
-			athleteName: athlete.name,
-			athleteEmail: email,
-			coachId,
-			coachName: coachName.trim(),
-			status: "pending",
-		},
-	});
+// Coach-facing invitation inbox: pending and accepted states are visible to the sender.
+router.get("/coach-invitations", requireCoachAuth, (req,res)=>{
+  const invitations=db.prepare(`SELECT id,athlete_id AS athleteId,athlete_name AS athleteName,athlete_email AS athleteEmail,status,created_at AS createdAt,responded_at AS respondedAt FROM akiles_onboarding_invitations WHERE coach_id=? ORDER BY created_at DESC LIMIT 100`).all(req.coachId!);
+  res.setHeader("Cache-Control","no-store, max-age=0");
+  res.json({invitations});
 });
 
 router.get("/onboarding-invitations", requireIntegrationKey, (req, res) => {
@@ -209,7 +172,7 @@ router.get("/onboarding-invitations", requireIntegrationKey, (req, res) => {
 router.post(
 	"/onboarding-invitations/:id/respond",
 	requireIntegrationKey,
-	(req, res) => {
+	async (req, res) => {
 		const { athleteEmail, decision } = req.body || {};
 
 		if (
@@ -242,12 +205,6 @@ router.post(
 			});
 		}
 
-		if (decision === "accepted" && !invitation.athlete_id) {
-			return res.status(409).json({
-				error:
-					"This invitation has no linked Kyron athlete. Ask the coach to send a new invitation.",
-			});
-		}
 
 		if (decision === "accepted") {
 			const active = db
@@ -266,6 +223,7 @@ router.post(
 		}
 
 		const relationshipId = decision === "accepted" ? randomUUID() : null;
+    let createdAthleteId: string | null = null;
 
 		const tx = db.transaction(() => {
 			db.prepare(
@@ -275,6 +233,16 @@ router.post(
 			).run(decision, req.params.id);
 
 			if (decision === "accepted") {
+        createdAthleteId = invitation.athlete_id || `athlete-${randomUUID()}`;
+        if (!invitation.athlete_id) {
+          db.prepare(`INSERT INTO athletes (id,name,age,weightClass,category,status,power,speed,endurance,createdAt,updatedAt,owner_id)
+            VALUES (?,?,?,?,?,'Active',?,?,?,datetime('now'),datetime('now'),?)`).run(
+            createdAthleteId, invitation.athlete_name, Number(invitation.athlete_age || 18),
+            invitation.athlete_weight_class || '60 kg', invitation.athlete_category || 'Elite',
+            Number(invitation.initial_power ?? 5), Number(invitation.initial_speed ?? 5), Number(invitation.initial_endurance ?? 5), invitation.coach_id
+          );
+          db.prepare("UPDATE akiles_onboarding_invitations SET athlete_id=? WHERE id=?").run(createdAthleteId, req.params.id);
+        }
 				db.prepare(
 					`UPDATE akiles_onboarding_invitations
            SET status = 'superseded'
@@ -291,7 +259,7 @@ router.post(
 				).run(
 					relationshipId,
 					invitation.id,
-					invitation.athlete_id,
+					createdAthleteId,
 					invitation.athlete_email,
 					invitation.athlete_name,
 					invitation.coach_id,
@@ -301,15 +269,29 @@ router.post(
 		});
 
 		tx();
+    if (decision === "accepted") {
+      try {
+        const coach = db.prepare("SELECT name,email FROM coaches WHERE id=?").get(invitation.coach_id) as {name:string;email:string}|undefined;
+        if (coach?.email) await sendCoachAcceptanceEmail({to:coach.email,coachName:coach.name,athleteName:invitation.athlete_name,athleteEmail:email});
+      } catch (error) { console.error("Coach acceptance notification email failed:", error); }
+    }
 
 		res.json({
 			success: true,
 			decision,
 			relationshipId,
-			athleteId: invitation.athlete_id || null,
+			athleteId: createdAthleteId,
 		});
 	},
 );
+
+// Athlete-initiated unassignment revokes the active relationship immediately.
+router.delete("/relationship", requireIntegrationKey, (req,res)=>{
+  const email=String(req.query.email||'').trim().toLowerCase();
+  if(!email) return res.status(400).json({error:"Athlete email is required."});
+  const result=db.prepare(`UPDATE akiles_relationships SET status='inactive' WHERE lower(athlete_email)=? AND status='active'`).run(email);
+  res.json({success:true,unassigned:result.changes>0});
+});
 
 // ------------------------------------------------------
 // ACTIVE RELATIONSHIP

@@ -44,6 +44,7 @@ export default function App() {
   const [athletes, setAthletes] = useState<Athlete[]>([]);
   const [loadingAthletes, setLoadingAthletes] = useState(true);
   const [athleteError, setAthleteError] = useState("");
+  const [invitationStatuses, setInvitationStatuses] = useState<any[]>([]);
 
   const [sessions, setSessions] = usePersistentState<TrainingSession[]>(
     "boxingos-training",
@@ -147,53 +148,34 @@ export default function App() {
     }
   };
 
-  const addAthlete = async (athlete: Omit<Athlete, "id">): Promise<Athlete> => {
-    const response = await apiFetch(`${API_URL}/api/athletes`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(athlete),
-    });
-
-    const payload = (await response.json().catch(() => null)) as
-      | Athlete
-      | { error?: string }
-      | null;
-
-    if (!response.ok) {
-      const message =
-        payload && "error" in payload && payload.error
-          ? payload.error
-          : "Could not save athlete.";
-
-      throw new Error(message);
-    }
-
-    if (!payload || !("id" in payload)) {
-      throw new Error("The server returned an invalid athlete record.");
-    }
-
-    const savedAthlete = payload as Athlete;
-
-    setAthletes((current) => [...current, savedAthlete]);
-    setAthleteError("");
-
-    return savedAthlete;
-  };
-
-  const inviteAthlete = async (athlete: Athlete, email: string, message = ""): Promise<void> => {
+  const inviteAthlete = async (details: {name:string;age:number;weightClass:string;category:string;power:number;speed:number;endurance:number}, email: string, message = ""): Promise<void> => {
     const response = await apiFetch(`${API_URL}/api/integrations/onboarding-invitations`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        athleteId: athlete.id,
-        athleteName: athlete.name,
-        athleteEmail: email,
-        message,
-      }),
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ athleteName: details.name, athleteEmail: email, age: details.age,
+        weightClass: details.weightClass, category: details.category, power: details.power,
+        speed: details.speed, endurance: details.endurance, message }),
     });
     const payload = await response.json().catch(() => ({})) as { error?: string };
     if (!response.ok) throw new Error(payload.error || `Could not send invitation (${response.status}).`);
+    await loadAthletes();
   };
+
+  const loadInvitationStatuses = async () => {
+    try {
+      const response = await apiFetch(`${API_URL}/api/integrations/coach-invitations`);
+      if (!response.ok) throw new Error("Could not load invitation activity");
+      const data = await response.json(); setInvitationStatuses(data.invitations || []);
+      // Newly accepted athletes appear in the roster automatically.
+      if ((data.invitations || []).some((i:any)=>i.status === "accepted" && i.athleteId)) await loadAthletes();
+    } catch (error) { console.warn("Invitation status refresh failed:", error); }
+  };
+
+  useEffect(() => {
+    if (!authToken || authChecking) return;
+    void loadInvitationStatuses();
+    const timer = window.setInterval(() => { void loadInvitationStatuses(); }, 15000);
+    return () => window.clearInterval(timer);
+  }, [authToken, authChecking]);
 
   const updateAthleteStats = async (
     id: string,
@@ -571,8 +553,8 @@ export default function App() {
             loadingAthletes={loadingAthletes}
             athleteError={athleteError}
             onRetryLoadAthletes={loadAthletes}
-            onAddAthlete={addAthlete}
             onInviteAthlete={inviteAthlete}
+            invitationStatuses={invitationStatuses}
             onUpdateAthlete={updateAthleteStats}
             onDeleteAthlete={deleteAthlete}
             workoutLogs={workoutLogs}
