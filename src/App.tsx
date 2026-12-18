@@ -157,7 +157,8 @@ export default function App() {
     });
     const payload = await response.json().catch(() => ({})) as { error?: string };
     if (!response.ok) throw new Error(payload.error || `Could not send invitation (${response.status}).`);
-    await loadAthletes();
+    await loadInvitationStatuses();
+    // Pending invitations must not create or pre-populate a Kyron roster entry.
   };
 
   const loadInvitationStatuses = async () => {

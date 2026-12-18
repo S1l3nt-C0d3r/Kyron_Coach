@@ -80,6 +80,7 @@ export default function AthletesPage({
   const [speed, setSpeed] = useState("5");
   const [endurance, setEndurance] = useState("5");
   const [formError, setFormError] = useState("");
+  const [inviteNotice, setInviteNotice] = useState<{ athleteName: string; email: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [editingStats, setEditingStats] = useState(false);
   const [statDraft, setStatDraft] = useState({
@@ -155,9 +156,10 @@ export default function AthletesPage({
         speed: Number(speed),
         endurance: Number(endurance),
       }, email.trim().toLowerCase(), inviteMessage.trim());
+      setInviteNotice({ athleteName: name.trim(), email: email.trim().toLowerCase() });
       setName(""); setAge(""); setEmail(""); setInviteMessage("");
       setPower("5"); setSpeed("5"); setEndurance("5"); setShowForm(false);
-      setFormError("In-app invitation created. The athlete will see it in Akiles Onboarding after signing in with this email. They will appear in your roster only after accepting.");
+      setFormError("");
     } catch (error) {
       setFormError(error instanceof Error ? error.message : "Could not create invitation.");
     } finally {
@@ -269,6 +271,18 @@ export default function AthletesPage({
           ← Back to athletes
         </button>
 
+        {inviteNotice && (
+          <div className="invite-notification" role="status" aria-live="polite">
+            <span className="invite-notification-icon" aria-hidden="true">✓</span>
+            <div>
+              <strong>Invitation sent in Akiles</strong>
+              <p>{inviteNotice.athleteName} · {inviteNotice.email}</p>
+              <small>The athlete will appear in your roster after accepting the invitation.</small>
+            </div>
+            <button type="button" aria-label="Dismiss notification" onClick={() => setInviteNotice(null)}>×</button>
+          </div>
+        )}
+
         <header className="page-header">
           <div>
             <p className="eyebrow">ATHLETE PROFILE</p>
@@ -286,8 +300,7 @@ export default function AthletesPage({
                 const athleteEmail = window.prompt(`Enter ${selectedAthlete.name}'s Akiles account email:`);
                 if (!athleteEmail) return;
                 try {
-                  await onInviteAthlete(
-                  {
+                  await onInviteAthlete({
                     name: selectedAthlete.name,
                     age: selectedAthlete.age,
                     weightClass: selectedAthlete.weightClass,
@@ -295,10 +308,9 @@ export default function AthletesPage({
                     power: selectedAthlete.power ?? 5,
                     speed: selectedAthlete.speed ?? 5,
                     endurance: selectedAthlete.endurance ?? 5,
-                  },
-                  athleteEmail.trim().toLowerCase(),
-                  "Your coach has invited you to connect."
-                );} catch (error) {
+                  }, athleteEmail.trim().toLowerCase(), "Your coach has invited you to connect on Akiles.");
+                  setInviteNotice({ athleteName: selectedAthlete.name, email: athleteEmail.trim().toLowerCase() });
+                } catch (error) {
                   window.alert(error instanceof Error ? error.message : "Could not create invitation.");
                 }
               }}
@@ -521,6 +533,18 @@ export default function AthletesPage({
           {showForm ? "Cancel" : "+ Add Athlete"}
         </button>
       </header>
+
+      {inviteNotice && (
+        <div className="invite-notification" role="status" aria-live="polite">
+          <span className="invite-notification-icon" aria-hidden="true">✓</span>
+          <div>
+            <strong>Invitation sent in Akiles</strong>
+            <p>{inviteNotice.athleteName} · {inviteNotice.email}</p>
+            <small>The athlete will see it under Onboarding when signed in with this email. They will be added to your roster only after accepting.</small>
+          </div>
+          <button type="button" aria-label="Dismiss notification" onClick={() => setInviteNotice(null)}>×</button>
+        </div>
+      )}
 
       {showForm && (
         <div className="form-card">
