@@ -157,9 +157,9 @@ export default function AthletesPage({
       }, email.trim().toLowerCase(), inviteMessage.trim());
       setName(""); setAge(""); setEmail(""); setInviteMessage("");
       setPower("5"); setSpeed("5"); setEndurance("5"); setShowForm(false);
-      setFormError("Invitation sent. The athlete will appear in your roster after accepting.");
+      setFormError("In-app invitation created. The athlete will see it in Akiles Onboarding after signing in with this email. They will appear in your roster only after accepting.");
     } catch (error) {
-      setFormError(error instanceof Error ? error.message : "Could not send invitation.");
+      setFormError(error instanceof Error ? error.message : "Could not create invitation.");
     } finally {
       setSaving(false);
     }
@@ -287,24 +287,23 @@ export default function AthletesPage({
                 if (!athleteEmail) return;
                 try {
                   await onInviteAthlete(
-										{
-											name: selectedAthlete.name,
-											age: selectedAthlete.age,
-											weightClass: selectedAthlete.weightClass,
-											category: selectedAthlete.category,
-											power: selectedAthlete.power ?? 5,
-											speed: selectedAthlete.speed ?? 5,
-											endurance: selectedAthlete.endurance ?? 5,
-										},
-										athleteEmail.trim().toLowerCase(),
-										"Your coach has invited you to connect.",
-									);
-                } catch (error) {
-                  window.alert(error instanceof Error ? error.message : "Could not send invitation.");
+                  {
+                    name: selectedAthlete.name,
+                    age: selectedAthlete.age,
+                    weightClass: selectedAthlete.weightClass,
+                    category: selectedAthlete.category,
+                    power: selectedAthlete.power ?? 5,
+                    speed: selectedAthlete.speed ?? 5,
+                    endurance: selectedAthlete.endurance ?? 5,
+                  },
+                  athleteEmail.trim().toLowerCase(),
+                  "Your coach has invited you to connect."
+                );} catch (error) {
+                  window.alert(error instanceof Error ? error.message : "Could not create invitation.");
                 }
               }}
             >
-              Send / resend Akiles invitation
+              Create Akiles invitation
             </button>
           </div>
         </header>
@@ -643,7 +642,7 @@ export default function AthletesPage({
                 ![power, speed, endurance].every(validScore)
               }
             >
-              {saving ? "Sending invitation…" : "Send invitation"}
+              {saving ? "Creating invitation…" : "Create invitation"}
             </button>
           </div>
         </div>
